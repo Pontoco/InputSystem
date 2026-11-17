@@ -290,6 +290,7 @@ namespace UnityEngine.InputSystem.Controls
         {
             get
             {
+                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
                 // Take the old path if this is the first time calling.
                 if (!needsToCheckFramePress)
                 {
@@ -335,6 +336,7 @@ namespace UnityEngine.InputSystem.Controls
         {
             get
             {
+                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
                 // Take the old path if this is the first time calling.
                 if (!needsToCheckFramePress)
                 {

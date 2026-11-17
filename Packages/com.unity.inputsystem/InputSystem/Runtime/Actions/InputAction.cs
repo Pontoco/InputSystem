@@ -1312,8 +1312,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                var currentUpdateStep = InputUpdate.s_UpdateStepCount;
-                return actionStatePtr->pressedInUpdate == currentUpdateStep && currentUpdateStep != default;
+                return InputSystem.IsAfterLastPoll(actionStatePtr->pressedInUpdate); // (PON)
             }
 
             return false;
@@ -1350,6 +1349,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasPressedThisDynamicUpdate()
         {
+            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
@@ -1407,8 +1407,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                var currentUpdateStep = InputUpdate.s_UpdateStepCount;
-                return actionStatePtr->releasedInUpdate == currentUpdateStep && currentUpdateStep != default;
+                return InputSystem.IsAfterLastPoll(actionStatePtr->releasedInUpdate); // (PON)
             }
 
             return false;
@@ -1447,6 +1446,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasReleasedThisDynamicUpdate()
         {
+            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
@@ -1515,8 +1515,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                var currentUpdateStep = InputUpdate.s_UpdateStepCount;
-                return actionStatePtr->lastPerformedInUpdate == currentUpdateStep && currentUpdateStep != default;
+                return InputSystem.IsAfterLastPoll(actionStatePtr->lastPerformedInUpdate); // (PON)
             }
 
             return false;
@@ -1549,6 +1548,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasPerformedThisDynamicUpdate()
         {
+            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
@@ -1639,8 +1639,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                var currentUpdateStep = InputUpdate.s_UpdateStepCount;
-                return actionStatePtr->lastCompletedInUpdate == currentUpdateStep && currentUpdateStep != default;
+                return InputSystem.IsAfterLastPoll(actionStatePtr->lastCompletedInUpdate); // (PON)
             }
 
             return false;
@@ -1675,6 +1674,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasCompletedThisDynamicUpdate()
         {
+            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
