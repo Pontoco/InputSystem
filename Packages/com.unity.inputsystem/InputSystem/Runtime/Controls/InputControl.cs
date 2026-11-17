@@ -1451,6 +1451,7 @@ namespace UnityEngine.InputSystem
         /// <returns>The control's value in the previous frame.</returns>
         public TValue ReadValueFromPreviousFrame()
         {
+            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
             unsafe
             {
                 return ReadValueFromState(previousFrameStatePtr);

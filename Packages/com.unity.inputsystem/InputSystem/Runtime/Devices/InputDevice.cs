@@ -365,7 +365,14 @@ namespace UnityEngine.InputSystem
         /// </remarks>
         public double lastUpdateTime => m_LastUpdateTimeInternal - InputRuntime.s_CurrentTimeOffsetToRealtimeSinceStartup;
 
-        public bool wasUpdatedThisFrame => m_CurrentUpdateStepCount == InputUpdate.s_UpdateStepCount;
+        public bool wasUpdatedThisFrame
+        {
+            get
+            {
+                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+                return m_CurrentUpdateStepCount == InputUpdate.s_UpdateStepCount;
+            }
+        }
 
         /// <summary>
         /// A flattened list of controls that make up the device.
