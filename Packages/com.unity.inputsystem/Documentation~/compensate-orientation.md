@@ -16,7 +16,10 @@ If this setting is enabled, rotation values reported by [sensors](devices-sensor
 This setting affects the following sensors:
 
 * [`Gyroscope`](xref:UnityEngine.InputSystem.Gyroscope)
+* [`BiasCorrectedGyroscope`](xref:UnityEngine.InputSystem.BiasCorrectedGyroscope)
 * [`GravitySensor`](xref:UnityEngine.InputSystem.GravitySensor)
 * [`AttitudeSensor`](xref:UnityEngine.InputSystem.AttitudeSensor)
 * [`Accelerometer`](xref:UnityEngine.InputSystem.Accelerometer)
 * [`LinearAccelerationSensor`](xref:UnityEngine.InputSystem.LinearAccelerationSensor)
+
+This setting doesn't affect [`DeviceOrientationSensor`](xref:UnityEngine.InputSystem.DeviceOrientationSensor), which always reports the physical orientation of the device. It also doesn't affect [`CompassSensor`](xref:UnityEngine.InputSystem.CompassSensor) or [`LocationSensor`](xref:UnityEngine.InputSystem.LocationSensor).

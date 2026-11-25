@@ -4,93 +4,55 @@ uid: input-system-custom-processors
 
 # Write custom processors
 
-You can write custom processors to use with [bindings](bindings.md), [actions](actions.md) and [controls](controls.md) in your Project. Custom processors are available in the UI and code in the same way as the [built-in processors](built-in-processors.md).
+You can write custom processors to use with [bindings](bindings.md), [actions](Actions.md) and [controls](controls.md) in your Project. Custom processors are available in the UI and code in the same way as the [built-in processors](built-in-processors.md).
 
 To create a custom processor:
 
-1. [Add a processor class and method](#add-a-processor-class-and-method)
-1. [Register the new processor to the Input System](#register-the-new-processor-to-the-input-system)
-1. [Customize the Editor UI](#customize-the-editor-ui) for the new processor, if necessary.
+1. [Add a processor class](#add-a-processor-class).
+1. [Register the processor with the Input System](#register-the-processor-with-the-input-system).
+1. Optional: [Customize the Editor UI](#customize-the-editor-ui) for the processor.
 
-## Add a processor class and method
+## Add a processor class
 
-**1.** Add a class derived from [`InputProcessor<TValue>`](xref:UnityEngine.InputSystem.InputProcessor`1), and implement the [`Process`](xref:UnityEngine.InputSystem.InputProcessor`1) method:
+Create a class that derives from [`InputProcessor<TValue>`](xref:UnityEngine.InputSystem.InputProcessor`1), and override the [`Process`](xref:UnityEngine.InputSystem.InputProcessor`1.Process*) method:
 
-```CSharp
-public class MyValueShiftProcessor : InputProcessor<float>
-{
-    [Tooltip("Number to add to incoming values.")]
-    public float valueShift = 0;
-
-    public override float Process(float value, InputControl control)
-    {
-        return value + valueShift;
-    }
-}
-```
+[!code-cs[myvalueprocessor](../DocCodeSamples.Tests/ProcessorsExamples.cs#myvalueprocessor)]
 
 > [!IMPORTANT]
-> Processors must be __stateless__, because they are not part of the [input state](control-state.md) that the Input System keeps. For this reason, you can't store local states in a processor if the processor changes based on the input value.
+> Processors must be stateless, because they aren't part of the [input state](control-state.md) that the Input System keeps. Don't store values in a processor between calls to `Process`.
 
-## Register the new processor to the Input System
+The public fields of a processor are its parameters, which you can set in the **Input Actions Editor** window or in code. Parameters must be primitive types, such as `float`, `int`, or `bool`, or enums. A parameter of an unsupported type, such as `Vector3`, causes the error `Don't know how to convert PrimitiveValue to 'Object'`. To use a vector as a parameter, add a separate parameter for each component. For example, the built-in [`ScaleVector3`](xref:UnityEngine.InputSystem.Processors.ScaleVector3Processor) processor has the parameters `x`, `y`, and `z`.
 
-Register the new processor to the Input System. Call [`InputSystem.RegisterProcessor`](xref:UnityEngine.InputSystem.InputSystem) in your initialization code. You can do this locally within the Processor class:
+## Register the processor with the Input System
 
-```CSharp
-#if UNITY_EDITOR
-[InitializeOnLoad]
-#endif
-public class MyValueShiftProcessor : InputProcessor<float>
-{
-    #if UNITY_EDITOR
-    static MyValueShiftProcessor()
-    {
-        Initialize();
-    }
-    #endif
+Call [`InputSystem.RegisterProcessor`](xref:UnityEngine.InputSystem.InputSystem.RegisterProcessor*) when your code loads, both in the Editor and in builds. The following example registers the processor from a separate static class:
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void Initialize()
-    {
-        InputSystem.RegisterProcessor<MyValueShiftProcessor>();
-    }
+- `[InitializeOnLoad]` registers it in the Editor.
+- `[RuntimeInitializeOnLoadMethod]` registers it in builds before the first scene loads.
 
-    //...
-}
-```
+[!code-cs[registernewprocessor](../DocCodeSamples.Tests/CustomProcessors.cs#registernewprocessor)]
 
-Your new Processor is now available in the in the [Input Actions Editor](actions-editor.md) and you can also add it in code like this:
+> [!IMPORTANT]
+> Register processors with `[InitializeOnLoad]` and `[RuntimeInitializeOnLoadMethod]`, not with the code lifecycle attributes that Unity 6.5 and later provide in the `Unity.Scripting.LifecycleManagement` namespace, such as `[OnCodeLoaded]`. The Input System initializes with `[InitializeOnLoad]` and `[RuntimeInitializeOnLoadMethod]`, so these attributes ensure that the Input System is ready when you call `RegisterProcessor`. For more information about the lifecycle attributes, refer to [Accessing the code lifecycle](https://docs.unity3d.com/6000.5/Documentation/Manual/programming-code-lifecycle.html) (Unity Manual).
 
-```CSharp
-var action = new InputAction(processors: "myvalueshift(valueShift=2.3)");
-```
+The processor is now available in the [Input Actions Editor](actions-editor.md). To add it in code, use its registered name. The Input System registers a processor under its class name without the `Processor` suffix, so `MyValueShiftProcessor` becomes `MyValueShift`. Names aren't case-sensitive. For example:
+
+[!code-cs[inputactionwithprocessor](../DocCodeSamples.Tests/CustomProcessors.cs#inputactionwithprocessor)]
 
 ## Customize the Editor UI
 
-To customize the UI for editing your Processor, create a custom [`InputParameterEditor`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor`1) class for it:
+To customize the UI for editing your processor, create a class that derives from [`InputParameterEditor<TObject>`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor`1). The Input System finds the class automatically, so you don't need to register it.
 
-```CSharp
-// No registration is necessary for an InputParameterEditor.
-// The system automatically finds subclasses based on the
-// <..> type parameter.
-#if UNITY_EDITOR
-public class MyValueShiftProcessorEditor : InputParameterEditor<MyValueShiftProcessor>
-{
-    private GUIContent m_SliderLabel = new GUIContent("Shift By");
+Implement both of the following methods, because different parts of the Editor use different UI frameworks:
 
-    public override void OnEnable()
-    {
-        // Put initialization code here. Use 'target' to refer
-        // to the instance of MyValueShiftProcessor that is being
-        // edited.
-    }
+- [`OnDrawVisualElements`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor.OnDrawVisualElements*): draws the UI in the **Input Actions Editor** window, which uses UI Toolkit. Add your controls to `root`, and call `onChangedCallback` whenever a value changes so that the editor saves it.
+- [`OnGUI`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor.OnGUI): draws the UI where the Editor uses IMGUI, such as `InputAction` fields in the **Inspector** window. Return early unless [`InputSettings.useIMGUIEditorForAssets`](xref:UnityEngine.InputSystem.InputSettings.useIMGUIEditorForAssets) is `true`. Otherwise, the **Input Actions Editor** window displays your controls twice.
 
-    public override void OnGUI()
-    {
-        // Define your custom UI here using EditorGUILayout.
-        target.valueShift = EditorGUILayout.Slider(m_SliderLabel,
-            target.valueShift, 0, 10);
-    }
-}
-#endif
-```
+[!code-cs[customizeUI](../DocCodeSamples.Tests/CustomProcessors.cs#customizeUI)]
+
+## Additional resources
+
+- [Introduction to processors](introduction-to-processors.md)
+- [Built-in processors](built-in-processors.md)
+- [Add processors to bindings and actions](add-processors-bindings-actions.md)
+- [Add processors to controls](add-processors-controls.md)

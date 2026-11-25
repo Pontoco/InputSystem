@@ -5,6 +5,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.Utilities;
+using UnityEngineInternal.Input;
 
 ////TODO: show remote device IDs in the debugger
 
@@ -247,8 +248,26 @@ namespace UnityEngine.InputSystem
             if (device != null && device.remote)
                 return;
 
-            var message = NewEventsMsg.Create(eventPtr.data, 1);
+            if (!TryCreateEngineIMECompositionMessage(eventPtr, device, out var message))
+                message = NewEventsMsg.Create(eventPtr.data, 1);
             Send(message);
+        }
+
+        // Interim until the IME RFC decides how a composition reaches a remote. Remoting mirrors what a device
+        // received, not the system event, hence the engine's composition goes out under the keyboard that received it.
+        private static unsafe bool TryCreateEngineIMECompositionMessage(InputEventPtr eventPtr, InputDevice device, out Message message)
+        {
+            message = default;
+            if (!(device is Keyboard) || eventPtr.type != IMECompositionEvent.Type
+                || eventPtr.deviceId != NativeInputCapabilities.systemDeviceId)
+                return false;
+
+            message = NewEventsMsg.Create(eventPtr.data, 1);
+            fixed(byte* data = message.data)
+            {
+                ((InputEvent*)data)->deviceId = device.deviceId;
+            }
+            return true;
         }
 
         private void SendDeviceChange(InputDevice device, InputDeviceChange change)
@@ -366,6 +385,39 @@ namespace UnityEngine.InputSystem
         private Subscriber[] m_Subscribers; // Receivers we send input to.
         private RemoteSender[] m_Senders; // Senders we receive input from.
 
+        // Composite ids are unique per sender only, hence each remote one maps to a local negative id,
+        // which a backend does not report for a composite. Kept across domain reloads, since restored devices
+        // keep their local ids.
+        private RemoteCompositeId[] m_RemoteCompositeIds;
+
+        /// <summary>
+        /// Maps a sender's composite id to the local one, which is the same for every device in that composite
+        /// received from that sender.
+        /// </summary>
+        /// <param name="participantId">Id of the sender.</param>
+        /// <param name="compositeId">Nonzero composite id as the sender reports it.</param>
+        /// <returns>A negative local composite id, unique to the sender and its composite id.</returns>
+        internal int MapRemoteCompositeId(int participantId, int compositeId)
+        {
+            var count = m_RemoteCompositeIds?.Length ?? 0;
+            for (var i = 0; i < count; ++i)
+            {
+                if (m_RemoteCompositeIds[i].participantId == participantId &&
+                    m_RemoteCompositeIds[i].remoteId == compositeId)
+                    return m_RemoteCompositeIds[i].localId;
+            }
+
+            // Entries are never removed, hence the count gives each new entry an id not used before.
+            var localId = -(count + 1);
+            ArrayHelpers.Append(ref m_RemoteCompositeIds, new RemoteCompositeId
+            {
+                participantId = participantId,
+                remoteId = compositeId,
+                localId = localId
+            });
+            return localId;
+        }
+
         [Flags]
         private enum Flags
         {
@@ -382,6 +434,14 @@ namespace UnityEngine.InputSystem
             public int senderId;
             [NonSerialized] public InternedString[] layouts; // Each item is the unqualified name of the layout (without namespace)
             public RemoteInputDevice[] devices;
+        }
+
+        [Serializable]
+        internal struct RemoteCompositeId
+        {
+            public int participantId;
+            public int remoteId;
+            public int localId;
         }
 
         [Serializable]
@@ -576,8 +636,16 @@ namespace UnityEngine.InputSystem
                 try
                 {
                     ////REVIEW: this gives remote devices names the same way that local devices receive them; should we make remote status visible in the name?
-                    var internedLayoutName = new InternedString(data.layout);
-                    device = receiver.m_LocalManager.AddDevice(internedLayoutName, data.name);
+                    // The description is set before the device is added, hence the manager and onDeviceChange
+                    // listeners see the device's composite id.
+                    var description = data.description;
+                    if (description.compositeId != 0)
+                        description.compositeId = receiver.MapRemoteCompositeId(msg.participantId, description.compositeId);
+                    device = InputDevice.Build<InputDevice>(data.layout, deviceDescription: description);
+                    if (!string.IsNullOrEmpty(data.name))
+                        device.m_Name = new InternedString(data.name);
+                    device.m_Description = description;
+                    receiver.m_LocalManager.AddDevice(device);
                     device.m_ParticipantId = msg.participantId;
                 }
                 catch (Exception exception)
@@ -586,9 +654,13 @@ namespace UnityEngine.InputSystem
                         $"Could not create remote device '{data.description}' with layout '{data.layout}' locally (exception: {exception})");
                     return;
                 }
-                ////FIXME: Setting this here like so means none of this is visible during onDeviceChange
-                device.m_Description = data.description;
+                ////FIXME: Setting the flag and usages here like so means they are not visible during onDeviceChange
                 device.m_DeviceFlags |= InputDevice.DeviceFlags.Remote;
+                // A device can set its own usages from its description while it is built (XRController sets its hand).
+                // The sender's usages win: the game may have changed them.
+                for (var i = device.usages.Count - 1; i >= 0; --i)
+                    if (Array.IndexOf(data.usages, device.usages[i].ToString()) < 0)
+                        receiver.m_LocalManager.RemoveDeviceUsage(device, device.usages[i]);
                 foreach (var usage in data.usages)
                     receiver.m_LocalManager.AddDeviceUsage(device, new InternedString(usage));
 
@@ -624,7 +696,7 @@ namespace UnityEngine.InputSystem
                 var totalSize = 0u;
                 var eventPtr = new InputEventPtr(events);
                 for (var i = 0; i < eventCount; ++i, eventPtr = eventPtr.Next())
-                    totalSize = totalSize.AlignToMultipleOf(4) + eventPtr.sizeInBytes;
+                    totalSize = totalSize.AlignToMultipleOf(InputEvent.kAlignment) + eventPtr.sizeInBytes;
 
                 // Copy event data to buffer. Would be nice if we didn't have to do that
                 // but unfortunately we need a byte[] and can't just pass the 'events' IntPtr
@@ -757,7 +829,7 @@ namespace UnityEngine.InputSystem
             return JsonUtility.FromJson<TData>(json);
         }
 
-#if DEBUG
+#if UNITY_EDITOR || UNITY_INCLUDE_TESTS
         // State we want to take across domain reloads. We can only take some of the
         // state across. Subscriptions will be lost and have to be manually restored.
         [Serializable]
@@ -765,6 +837,7 @@ namespace UnityEngine.InputSystem
         {
             public int senderId;
             public RemoteSender[] senders;
+            public RemoteCompositeId[] remoteCompositeIds;
 
             // We can't take these across domain reloads but we want to take them across
             // InputSystem.Save/Restore.
@@ -776,6 +849,7 @@ namespace UnityEngine.InputSystem
             return new SerializedState
             {
                 senders = m_Senders,
+                remoteCompositeIds = m_RemoteCompositeIds,
                 subscribers = m_Subscribers
             };
         }
@@ -784,8 +858,9 @@ namespace UnityEngine.InputSystem
         {
             m_LocalManager = manager;
             m_Senders = state.senders;
+            m_RemoteCompositeIds = state.remoteCompositeIds;
         }
 
-#endif
+#endif // UNITY_EDITOR || UNITY_INCLUDE_TESTS
     }
 }

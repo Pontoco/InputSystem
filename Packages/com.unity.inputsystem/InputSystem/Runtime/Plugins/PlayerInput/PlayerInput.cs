@@ -802,14 +802,7 @@ namespace UnityEngine.InputSystem
         ///
         /// Associating a camera with a player is necessary only when using split-screen (see <see cref="PlayerInputManager.splitScreen"/>).
         /// </remarks>
-        public
-#if UNITY_EDITOR
-        // camera property is deprecated and only available in Editor.
-#if !UNITY_6000_5_OR_NEWER
-        new
-#endif
-        #endif
-        Camera camera
+        public Camera camera
         {
             get => m_Camera;
             set => m_Camera = value;
@@ -1087,17 +1080,28 @@ namespace UnityEngine.InputSystem
         }
 
         /// <summary>
-        /// Switch the player to use the given action map
+        /// Switches the player to a different action map in its <see cref="actions"/> asset.
         /// </summary>
-        /// <param name="mapNameOrId">Name of the action map or its ID.</param>
+        /// <param name="mapNameOrId">Name or ID of the action map to switch to.</param>
         /// <remarks>
-        /// This method can be used to explicitly set an action map.
+        /// This method disables the action map in <see cref="currentActionMap"/>, enables the action map you specify,
+        /// and sets <see cref="currentActionMap"/> to your action map. It doesn't change other action maps in the asset.
+        ///
+        /// Use this method to change which actions the player responds to, for example to switch from gameplay
+        /// actions to UI actions when you open a menu.
+        ///
+        /// The method logs an error and leaves <see cref="currentActionMap"/> unchanged in the following cases:
+        /// - The <see cref="PlayerInput"/> component isn't enabled.
+        /// - No <see cref="actions"/> asset is assigned.
+        /// - The asset has no action map with the name or ID you specify.
         /// </remarks>
         /// <example>
         /// <code>
         /// PlayerInput.all[0].SwitchCurrentActionMap("Player");
         /// </code>
         /// </example>
+        /// <seealso cref="currentActionMap"/>
+        /// <seealso cref="defaultActionMap"/>
         /// <seealso cref="InputActionMap"/>
         public void SwitchCurrentActionMap(string mapNameOrId)
         {

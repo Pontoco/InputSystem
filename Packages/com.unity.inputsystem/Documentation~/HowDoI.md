@@ -1,56 +1,46 @@
 ---
 uid: input-system-how-do-i
 ---
-# How do I…?
+# Common input tasks
 
-A collection of frequently asked questions, and where to find their answers in the documentation.
+Find the instructions for common input tasks, grouped by topic.
 
-> **Note:**
->
-> If you're new to the Input System and have landed on this page looking for documentation, it's best to read the [QuickStart Guide](quick-start-guide.md), and the [Concepts](understanding-input.md) and [Workflows](Workflows.md) pages, so that you can make sure you're choosing the best workflow for your project's input requirements.
->
-> This is because there are a number of different ways to read input using the Input System, and many of the answers on this page give you the quickest but least flexible solution, and may not be suitable for a project with more complex requirements.
+## Read input from devices
 
+* [Check whether the user pressed a key or button this frame](read-devices-directly.md)
+* [Check whether the user pressed any key or button](xref:UnityEngine.InputSystem.InputSystem.onAnyButtonPress)
+* [Get the mouse or pointer position](query-mouse-devices.md)
+* [Get all current touches from the touchscreen](touch-polling.md#read-all-touches)
+* [Detect which GameObject the user clicks or touches](detect-clicks-on-gameobjects.md)
 
-How do I...?
+## Find and manage devices
 
-- [check if a specific key or button was pressed this frame?](xref:UnityEngine.InputSystem.Controls.ButtonControl)
+* [Find all connected gamepads](query-gamepads.md#discover-all-connected-devices)
+* [Find the device a player is using, for example to show matching button prompts](find-active-device.md)
+* [Find out when the user connects or disconnects a device](monitor-devices.md)
+* [Add a deadzone to gamepad sticks](query-gamepads.md#add-a-deadzone-to-a-gamepad)
+* [Check which devices are connected, and their state](debug-device.md)
 
-- [check if any key or button was pressed](xref:UnityEngine.InputSystem.InputSystem)
+## Set up actions and bindings
 
-- [find all connected gamepads?](xref:UnityEngine.InputSystem.Gamepad)
+* [Create a simple action, such as **Fire**](using-actions-workflow.md). Use the same technique as the **Jump** action.
+* [Make an action trigger only after the user holds a button for some time](built-in-interactions.md#hold)
+* [Use a positive and a negative button to drive an axis](composite-types-reference.md#1d-axis)
+* [Let players rebind their controls](rebind-action-runtime.md)
+* [Display the name or icon of the control bound to an action](display-bindings.md)
 
-- [find the gamepad that the player is currently using?](xref:UnityEngine.InputSystem.Gamepad)
+## Create custom devices and layouts
 
-- [know when a new device was plugged in?](monitor-devices.md)
+* [Create your own custom device](hid-create-custom-layout.md)
+* [Handle gamepad data in a format different from `GamepadState`](xref:UnityEngine.InputSystem.LowLevel.GamepadState)
+* [Use your own layout when the native backend discovers a specific device](native-devices.md)
 
-- [create my own custom devices?](hid-create-custom-layout.md)
+## Work with XR devices
 
-- create a simple "Fire" type action?</br>
-Use the same techniques shown for the "Jump" action in the [Workflows section](Workflows.md)
+* [Target or swap the left-hand and right-hand XR controllers](xref:UnityEngine.InputSystem.XR.XRController.leftHand)
+* [Give head tracking an extra update before rendering](xref:UnityEngine.InputSystem.XR.XRHMD)
 
-- [require a button to be held down for some duration before triggering an action?](built-in-interactions.md#hold)
+## Debug input
 
-- [use a "positive" and a "negative" button to drive an axis?](configure-bindings-from-code.md#1d-axis)
-
-- [create a UI to rebind input in my game?](xref:UnityEngine.InputSystem.InputActionRebindingExtensions)
-
-- [set up an Action to specifically target the left-hand XR controller?](xref:UnityEngine.InputSystem.XR.XRController)
-
-- [make my left-hand XR controller my right-hand one?](xref:UnityEngine.InputSystem.XR.XRController)
-
-- [get all current touches from the touchscreen?](touch-polling.md#read-all-touches)
-
-- [deal with my gamepad data arriving in a format different from `GamepadState`?](xref:UnityEngine.InputSystem.LowLevel.GamepadState)
-
-- [force the Input System to use my own layout when the native backend discovers a specific Device?](native-devices.md)
-
-- [add deadzoning to my gamepad sticks?](query-gamepads.md#add-a-deadzone-to-a-gamepad)
-
-- [give my head tracking an extra update before rendering?](xref:UnityEngine.InputSystem.XR.XRHMD)
-
-- [record events flowing through the system?](see-record-input-event-flow.md)
-
-- [see events as they're processed?](see-record-input-event-flow.md)
-
-- [see what Devices I have and what state they're in?](debug-device.md)
+* [Record input events](record-events.md)
+* [Monitor input events as the Input System processes them](listen-to-events.md)

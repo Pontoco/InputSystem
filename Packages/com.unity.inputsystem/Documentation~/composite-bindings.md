@@ -2,28 +2,40 @@
 uid: input-system-composite-bindings
 ---
 
-# Composite Bindings
+# Composite bindings
 
-You might want to have several controls act in unison to mimic a different type of control. The most common example of this is using the W, A, S, and D keys on the keyboard to form a 2D vector control equivalent to mouse deltas or gamepad sticks. Another example is to use two keys to form a 1D axis equivalent to a mouse scroll axis.
+Combine several controls into one value with composite bindings, and choose from the composite types the Input System provides.
 
-This is difficult to implement with normal bindings. You can bind a  [`ButtonControl`](xref:UnityEngine.InputSystem.Controls.ButtonControl) to an action expecting a `Vector2`, but doing so results in an exception at runtime when the Input System tries to read a `Vector2` from a control that can deliver only a `float`.
+A composite binding is a binding made up of other bindings. Use composite bindings to combine several controls so they act in unison and mimic a different type of control. For example, the **W**, **A**, **S**, and **D** keys on the keyboard can form a 2D vector control equivalent to mouse deltas or gamepad sticks, and two keys can form a 1D axis equivalent to a mouse scroll axis.
 
-Composite bindings (that is, bindings that are made up of other bindings) solve this problem. Composites themselves don't bind directly to controls; instead, they source values from other bindings that do, and then synthesize input on the fly from those values.
+A composite doesn't bind directly to controls. Instead, it reads values from its parts, which do bind to controls, and synthesizes a new value from them at runtime.
 
-To create a composite binding, select the appropriate [composite type](binding-types.md) for your action while [adding a binding in the actions editor](./add-duplicate-delete-binding.md). The types of composite bindings available are as follows:
+[Simple bindings](introduction-to-bindings.md#simple-and-composite-bindings) can't combine controls in this way. For example, you can bind a [`ButtonControl`](xref:UnityEngine.InputSystem.Controls.ButtonControl) to an action that expects a `Vector2`, but this causes an exception at runtime when the Input System tries to read a `Vector2` from a control that delivers only a `float`.
+
+To add a composite binding to an action, refer to [Add, duplicate, or delete a binding](add-duplicate-delete-binding.md). To assign controls to the composite's parts, refer to [Edit composite bindings](edit-composite-bindings.md).
 
 ## Types of composite bindings
 
-The **Add binding (+)** menu contains the following options.
+Each composite type has a different name in each place you use it: the menu you add bindings with, the **Composite Type** property in the **Binding Properties** panel, and the name you [use in code](add-composite-bindings-code.md). The Input System provides the following composite types.
 
-| Value                         | Description                    |
-| :---------------------------- | :----------------------------- |
-| **Add Binding**               | Adds a [simple binding](./binding-types.md) and is not a composite |
-| **Add Positive/Negative Binding** | Adds a 1D axis composite binding made of two button sub-bindings, one that pulls a 1D axis in its negative direction, and another that pulls it in its positive direction. It is implemented in the [`AxisComposite`](xref:UnityEngine.InputSystem.Composites.AxisComposite) class. The output is a `float`.<br/><br/>If Controls from both the `positive` and the `negative` side are actuated, then the resulting value of the axis Composite depends on the **Which side wins** [binding property](./binding-properties-panel-reference.md). |
-| **Add Up/Down/Left/Right Composite** | Adds a 2D axis composite binding that represents a 4-way button control like the D-pad on gamepads. Each button sub-binding represents a cardinal direction, is most useful for representing up-down-left-right controls, such as WASD keyboard input. It is implemented in the [`Vector2Composite`](xref:UnityEngine.InputSystem.Composites.Vector2Composite) class. The output is a `Vector2`. This composite's [**mode** property](./binding-properties-panel-reference.md) allows you to choose whether the inputs should be treated as digital or analog controls. |
-| **Add Up/Down/Left/Right/Forward/Backward Composite** | Adds a 3D composite binding that represents a 6-way button where two combinations each control one axis of a 3D vector. Implemented in the [`Vector3Composite`](xref:UnityEngine.InputSystem.Composites.Vector3Composite) class. The output is a `Vector3`. <br/><br/> This composite's [**mode** property](./binding-properties-panel-reference.md) allows you to choose whether the inputs should be treated as digital or analog controls. |
-| **Add Binding With One Modifier** | Adds a composite with two sub-bindings, named **Binding** and **Modifier**, which requires the user to hold down the **modifier** button in addition to another control from which the actual value of the binding is determined. This can be used, for example, for bindings such as "SHIFT+1". Implemented in the [`OneModifierComposite`](xref:UnityEngine.InputSystem.Composites.OneModifierComposite) class. The buttons can be on any Device, and can be toggle buttons or full-range buttons such as gamepad triggers.<br/><br/>The output is a [value of the same type](control-types-reference.md) as the control bound to the sub-binding named **Binding**. |
-| **Add Binding With Two Modifiers** | Adds a composite with three sub-bindings, named **Binding**, **Modifier 1** and **Modifier 2**, which requires the user to hold down two modifier buttons in addition to another control from which the actual value of the binding is determined. This can be used, for example, for bindings such as "SHIFT+CTRL+1". Implemented in the [`TwoModifiersComposite`](xref:UnityEngine.InputSystem.Composites.TwoModifiersComposite) class. The buttons can be on any Device, and can be toggle buttons or full-range buttons such as gamepad triggers.<br/><br/>The output is a [value of the same type](control-types-reference.md) as the control bound to the sub-binding named **Binding**. |
+| **Add menu entry** | **Composite Type** | **Name in code** | **Output** |
+| :--- | :--- | :--- | :--- |
+| **Add Positive/Negative Binding** | **1D Axis** | `1DAxis` or `Axis` | `float` |
+| **Add Up/Down/Left/Right Composite** | **2D Vector** | `2DVector` or `Dpad` | `Vector2` |
+| **Add Up/Down/Left/Right/Forward/Backward Composite** | **3D Vector** | `3DVector` | `Vector3` |
+| **Add Binding With One Modifier** | **One Modifier** | `OneModifier` | The [value type](control-types-reference.md) of the control bound to the **Binding** part |
+| **Add Binding With Two Modifiers** | **Two Modifiers** | `TwoModifiers` | The value type of the control bound to the **Binding** part |
 
-> [!NOTE]
-> You can also [create custom composite bindings from code](./create-custom-composite-binding.md)
+When you add a binding to an action, the menu lists only the composite types whose output type matches the action's **Control Type**. If the **Control Type** is **Any**, the menu lists all composite types. Composite types without a fixed output type, such as the one modifier and two modifier composites, appear for every **Control Type**.
+
+For the parts and parameters of each composite type, refer to [Composite types reference](composite-types-reference.md).
+
+## Custom composites
+
+The menu can also list custom composites in your project. If you register a composite with [`InputSystem.RegisterBindingComposite`](xref:UnityEngine.InputSystem.InputSystem.RegisterBindingComposite``1(System.String)) from code that runs in edit mode, the menu always lists it. The Input System can also find unregistered composite classes, such as composites in imported samples or test assemblies, but only the first time it fails to look up a type by name. Until then, those composites might not appear in the menu. For more information, refer to [Create custom composite bindings](create-custom-composite-binding.md).
+
+## Additional resources
+
+- [Bindings in code](configure-bindings-from-code.md)
+- [Binding resolution](binding-resolution.md)
+- [Input Actions Editor window reference](input-actions-editor-window-reference.md)

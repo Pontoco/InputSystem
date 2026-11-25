@@ -9,10 +9,8 @@ namespace UnityEngine.InputSystem.Editor
     /// <summary>
     /// Analytics record for tracking engagement with Input Action Asset editor(s).
     /// </summary>
-#if UNITY_2023_2_OR_NEWER
     [UnityEngine.Analytics.AnalyticInfo(eventName: kEventName, maxEventsPerHour: kMaxEventsPerHour,
         maxNumberOfElements: kMaxNumberOfElements, vendorKey: UnityEngine.InputSystem.InputAnalytics.kVendorKey)]
-#endif // UNITY_2023_2_OR_NEWER
     internal class InputActionsEditorSessionAnalytic : UnityEngine.InputSystem.InputAnalytics.IInputAnalytic
     {
         public const string kEventName = "input_actionasset_editor_closed";
@@ -178,11 +176,7 @@ namespace UnityEngine.InputSystem.Editor
 
         #region IInputAnalytic Interface
 
-#if UNITY_2023_2_OR_NEWER
         public bool TryGatherData(out UnityEngine.Analytics.IAnalytic.IData data, out Exception error)
-#else
-        public bool TryGatherData(out InputAnalytics.IInputAnalyticData data, out Exception error)
-#endif
         {
             if (!isValid)
             {

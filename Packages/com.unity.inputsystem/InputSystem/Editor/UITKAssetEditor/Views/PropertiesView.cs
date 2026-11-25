@@ -157,7 +157,8 @@ namespace UnityEngine.InputSystem.Editor
                     break;
             }
 
-            CreateContextMenuProcessor(inputAction?.expectedControlType);
+            var selectedBinding = viewState.selectionType == SelectionType.Binding ? viewState.inputBinding : null;
+            CreateContextMenuProcessor(Selectors.GetExpectedControlType(inputAction, selectedBinding));
             CreateContextMenuInteraction(inputAction?.expectedControlType);
 
             var isPartOfComposite = viewState.selectionType == SelectionType.Binding &&

@@ -141,6 +141,22 @@ namespace UnityEngine.InputSystem.Layouts
         }
 
         /// <summary>
+        /// Id of the composite that this device is an interface of. Shared by all interfaces of that composite, such
+        /// as a gamepad and its motion sensors.
+        /// </summary>
+        /// <remarks>
+        /// The default value is zero, which means that the backend reports no composite for the device. A device that
+        /// is the only interface of its composite may still carry a non-zero id.
+        /// The native backend reports it as the `compositeId` key of the device descriptor.
+        /// May change when the device reconnects.
+        /// </remarks>
+        internal int compositeId
+        {
+            get => m_CompositeId;
+            set => m_CompositeId = value;
+        }
+
+        /// <summary>
         /// Whether any of the properties in the description are set.
         /// </summary>
         /// <value>True if any of <see cref="interfaceName"/>, <see cref="deviceClass"/>,
@@ -222,6 +238,7 @@ namespace UnityEngine.InputSystem.Layouts
         /// <remarks>
         /// Two descriptions are equivalent if all their properties are equal
         /// (ignore case).
+        /// A platform-assigned id that can change when the device reconnects is not compared.
         /// </remarks>
         public bool Equals(InputDeviceDescription other)
         {
@@ -335,7 +352,8 @@ namespace UnityEngine.InputSystem.Layouts
                 manufacturer = manufacturer,
                 serial = serial,
                 version = version,
-                capabilities = capabilities
+                capabilities = capabilities,
+                compositeId = compositeId
             };
             return JsonUtility.ToJson(data, true);
         }
@@ -376,8 +394,18 @@ namespace UnityEngine.InputSystem.Layouts
                 manufacturer = data.manufacturer,
                 serial = data.serial,
                 version = data.version,
-                capabilities = data.capabilities
+                capabilities = data.capabilities,
+                compositeId = data.compositeId
             };
+        }
+
+        // Reads compositeId from a device descriptor without parsing the whole description. Zero when it is missing.
+        internal static int ReadCompositeId(string deviceDescriptor)
+        {
+            var json = new JsonParser(deviceDescriptor);
+            if (!json.NavigateToProperty("compositeId") || !json.TryReadCurrentPropertyAsInteger(out var value))
+                return 0;
+            return (int)value;
         }
 
         internal static bool ComparePropertyToDeviceDescriptor(string propertyName, JsonParser.JsonString propertyValue, string deviceDescriptor)
@@ -402,6 +430,7 @@ namespace UnityEngine.InputSystem.Layouts
         [SerializeField] private string m_Serial;
         [SerializeField] private string m_Version;
         [SerializeField] private string m_Capabilities;
+        [SerializeField] private int m_CompositeId;
 
         private struct DeviceDescriptionJson
         {
@@ -412,6 +441,7 @@ namespace UnityEngine.InputSystem.Layouts
             public string version;
             public string manufacturer;
             public string capabilities;
+            public int compositeId;
         }
     }
 }

@@ -16,7 +16,7 @@ Read input from custom Editor windows, stream touch and sensor data from a mobil
 
 ## Additional resources
 
-- [Debugging](debugging.md)
+- [Debugging](Debugging.md)
 - [The input debugger window](the-input-debugger-window.md)
-- [Testing](testing.md)
+- [Testing](Testing.md)
 - [See and record input event flow](see-record-input-event-flow.md)

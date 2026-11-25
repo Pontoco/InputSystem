@@ -1,6 +1,6 @@
 ## Processors Editor reference
 
-The Processors foldout contains properties for [processors](processors.md) that you can assign to actions and bindings.
+The Processors foldout contains properties for [processors](Processors.md) that you can assign to actions and bindings.
 
 All properties in the Processors foldout correspond to the [`InputSystem.Processors`](../api/UnityEngine.InputSystem.Processors.html) API.
 

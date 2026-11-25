@@ -86,15 +86,22 @@ namespace UnityEngine.InputSystem.EnhancedTouch
             if (Touch.s_GlobalState.enhancedTouchEnabled > 1)
                 return;
 
+            // Set the update masks before subscribing, so a device discovered concurrently subscribed through OnDeviceChange 
+            // never sees an uninitialized mask. 
+            SetUpdateMasks();
+
+            // Subscribe before enumerating already-connected devices, so a device discovered concurrently is still picked up by the other. 
             InputSystem.onDeviceChange += OnDeviceChange;
             InputSystem.onBeforeUpdate += Touch.BeginUpdate;
             InputSystem.onSettingsChange += OnSettingsChange;
 
+            // AddTouchscreen is idempotent, so the two paths racing for the same device is harmless.
+            foreach (var device in InputSystem.devices)
+                OnDeviceChange(device, InputDeviceChange.Added);
+
             #if UNITY_EDITOR
             s_BeforeAssemblyReloadCallback?.Invoke(OnBeforeDomainReload);
             #endif
-
-            SetUpState();
         }
 
         /// <summary>
@@ -134,7 +141,7 @@ namespace UnityEngine.InputSystem.EnhancedTouch
             Touch.s_GlobalState.enhancedTouchEnabled = 0;
         }
 
-        private static void SetUpState()
+        private static void SetUpdateMasks()
         {
             Touch.s_GlobalState.playerState.updateMask = InputUpdateType.Dynamic | InputUpdateType.Manual | InputUpdateType.Fixed;
             #if UNITY_EDITOR
@@ -142,6 +149,11 @@ namespace UnityEngine.InputSystem.EnhancedTouch
             #endif
 
             Touch.s_GlobalState.enhancedTouchUpdateMode = InputSystem.settings.updateMode;
+        }
+
+        private static void SetUpState()
+        {
+            SetUpdateMasks();
 
             foreach (var device in InputSystem.devices)
                 OnDeviceChange(device, InputDeviceChange.Added);
@@ -202,8 +214,7 @@ namespace UnityEngine.InputSystem.EnhancedTouch
 
         #endif
 
-        [Conditional("DEBUG")]
-        [Conditional("UNITY_EDITOR")]
+        [Conditional("UNITY_ENABLE_CHECKS")]
         internal static void CheckEnabled()
         {
             if (!enabled)

@@ -9,9 +9,7 @@ using UnityEditor.IMGUI.Controls;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.Utilities;
 
-#if UNITY_6000_2_OR_NEWER
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
-#endif
 
 ////TODO: allow selecting events and saving out only the selected ones
 
@@ -68,7 +66,7 @@ namespace UnityEngine.InputSystem.Editor
                 for (var i = 0; i < s_OpenDebuggerWindows.Count; ++i)
                 {
                     var existingWindow = s_OpenDebuggerWindows[i];
-                    if (existingWindow.m_DeviceId == device.deviceId)
+                    if (existingWindow && existingWindow.m_DeviceId == device.deviceId)
                     {
                         existingWindow.Show();
                         existingWindow.Focus();
@@ -87,15 +85,16 @@ namespace UnityEngine.InputSystem.Editor
 
         internal void OnDestroy()
         {
+            // AddToList() runs unconditionally (even with an unresolved m_Device), so this must too.
+            RemoveFromList();
+
             if (m_Device != null)
             {
-                RemoveFromList();
-
                 InputSystem.onDeviceChange -= OnDeviceChange;
                 InputState.onChange -= OnDeviceStateChange;
                 InputSystem.onSettingsChange -= NeedControlValueRefresh;
                 Application.focusChanged -= OnApplicationFocusChange;
-                EditorApplication.playModeStateChanged += OnPlayModeChange;
+                EditorApplication.playModeStateChanged -= OnPlayModeChange;
                 EditorApplication.update -= OnEditorUpdate;
             }
 

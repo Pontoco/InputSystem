@@ -15,7 +15,7 @@ Send low-level input events into the runtime, or implement a custom Device with 
 
 ## Additional resources
 
-- [Layouts](layouts.md)
+- [Layouts](Layouts.md)
 - [Human Interface Device specification](hid-specification.md)
 - [Debug layouts](debug-layouts.md)
 - [Devices (scripting)](devices-scripting.md)

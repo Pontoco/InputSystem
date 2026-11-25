@@ -1047,16 +1047,15 @@ namespace UnityEngine.InputSystem.Layouts
                     // If the current member is a field that is embedding the state structure, add
                     // the field offset to all control layouts that were added from the struct.
                     var memberAsField = member as FieldInfo;
-                    if (memberAsField != null)
+                    if (memberAsField != null && TryGetMarshalFieldOffset(memberAsField, out var fieldOffset))
                     {
-                        var fieldOffset = Marshal.OffsetOf(member.DeclaringType, member.Name).ToInt32();
                         var controlCountAfter = controlItems.Count;
                         for (var i = controlCountBefore; i < controlCountAfter; ++i)
                         {
                             var controlLayout = controlItems[i];
                             if (controlItems[i].offset != InputStateBlock.InvalidOffset)
                             {
-                                controlLayout.offset += (uint)fieldOffset;
+                                controlLayout.offset += fieldOffset;
                                 controlItems[i] = controlLayout;
                             }
                         }
@@ -1110,6 +1109,26 @@ namespace UnityEngine.InputSystem.Layouts
             }
         }
 
+        // Marshal.OffsetOf only yields a meaningful offset for fields of value-type (blittable)
+        // state structs. When an [InputControl] field is declared directly on a reference type
+        // (an InputDevice/InputControl subclass), the managed field offset is meaningless.
+        // Under CoreCLR, Marshal.OffsetOf throws on such types ("cannot be marshaled as an
+        // unmanaged structure; no meaningful size or offset can be computed"), so we skip it and
+        // leave the offset unset (auto). Mono/IL2CPP tolerate the call, so to avoid any behavior
+        // change on those backends the guard is CoreCLR-only.
+        private static bool TryGetMarshalFieldOffset(MemberInfo member, out uint offset)
+        {
+            offset = 0;
+            if (!(member is FieldInfo))
+                return false;
+#if ENABLE_CORECLR
+            if (member.DeclaringType == null || !member.DeclaringType.IsValueType)
+                return false;
+#endif
+            offset = (uint)Marshal.OffsetOf(member.DeclaringType, member.Name).ToInt32();
+            return true;
+        }
+
         private static ControlItem CreateControlItemFromMember(MemberInfo member, InputControlAttribute attribute)
         {
             ////REVIEW: make sure that the value type of the field and the value type of the control match?
@@ -1143,8 +1162,8 @@ namespace UnityEngine.InputSystem.Layouts
             var offset = InputStateBlock.InvalidOffset;
             if (attribute != null && attribute.offset != InputStateBlock.InvalidOffset)
                 offset = attribute.offset;
-            else if (member is FieldInfo && !isModifyingChildControlByPath)
-                offset = (uint)Marshal.OffsetOf(member.DeclaringType, member.Name).ToInt32();
+            else if (!isModifyingChildControlByPath && TryGetMarshalFieldOffset(member, out var fieldOffset))
+                offset = fieldOffset;
 
             // Determine bit offset.
             var bit = InputStateBlock.InvalidOffset;
@@ -1301,6 +1320,9 @@ namespace UnityEngine.InputSystem.Layouts
 
             m_UpdateBeforeRender = m_UpdateBeforeRender ?? other.m_UpdateBeforeRender;
 
+            if (canRunInBackground == null)
+                canRunInBackground = other.canRunInBackground;
+
             if (m_Variants.IsEmpty())
                 m_Variants = other.m_Variants;
 
@@ -1376,7 +1398,7 @@ namespace UnityEngine.InputSystem.Layouts
                             // We're only looking for specific variants so try only that those.
                             for (var i = 0; i < baseControlVariants.Count; ++i)
                             {
-                                if (VariantsMatch(m_Variants.ToLower(), baseControlVariants[i]))
+                                if (VariantsMatch(m_Variants.ToUpper(), baseControlVariants[i]))
                                 {
                                     var key = $"{pair.Key}@{baseControlVariants[i]}";
                                     if (baseControlTable.TryGetValue(key, out baseControlItem))
@@ -1413,11 +1435,11 @@ namespace UnityEngine.InputSystem.Layouts
                     // We may be looking at a control that is targeting a specific variant
                     // in this layout but not targeting a variant in the base layout. We still want to
                     // merge information from that non-targeted base control.
-                    else if (baseControlTable.TryGetValue(pair.Value.name.ToLower(), out baseControlItem))
+                    else if (baseControlTable.TryGetValue(pair.Value.name.ToUpper(), out baseControlItem))
                     {
                         var mergedLayout = pair.Value.Merge(baseControlItem);
                         controls.Add(mergedLayout);
-                        baseControlTable.Remove(pair.Value.name.ToLower());
+                        baseControlTable.Remove(pair.Value.name.ToUpper());
                     }
                     // Seems like we can't match it to a control in the base layout. We already know it
                     // must have a variants setting (because we checked above) so if the variants setting
@@ -1472,7 +1494,7 @@ namespace UnityEngine.InputSystem.Layouts
             var table = new Dictionary<string, ControlItem>();
             for (var i = 0; i < controlItems.Length; ++i)
             {
-                var key = controlItems[i].name.ToLower();
+                var key = controlItems[i].name.ToUpper();
                 // Need to take variants into account as well. Otherwise two variants for
                 // "leftStick", for example, will overwrite each other.
                 var itemVariants = controlItems[i].variants;
@@ -1481,19 +1503,18 @@ namespace UnityEngine.InputSystem.Layouts
                     // If there's multiple variants on the control, we add it to the table multiple times.
                     if (itemVariants.ToString().IndexOf(VariantSeparator[0]) != -1)
                     {
-                        var itemVariantArray = itemVariants.ToLower().Split(VariantSeparator[0]);
+                        var itemVariantArray = itemVariants.ToUpper().Split(VariantSeparator[0]);
                         foreach (var name in itemVariantArray)
                         {
                             variants?.Add(name);
-                            key = $"{key}@{name}";
-                            table[key] = controlItems[i];
+                            table[$"{key}@{name}"] = controlItems[i];
                         }
 
                         continue;
                     }
 
-                    key = $"{key}@{itemVariants.ToLower()}";
-                    variants?.Add(itemVariants.ToLower());
+                    key = $"{key}@{itemVariants.ToUpper()}";
+                    variants?.Add(itemVariants.ToUpper());
                 }
                 table[key] = controlItems[i];
             }
@@ -1502,7 +1523,7 @@ namespace UnityEngine.InputSystem.Layouts
 
         internal static bool VariantsMatch(InternedString expected, InternedString actual)
         {
-            return VariantsMatch(expected.ToLower(), actual.ToLower());
+            return VariantsMatch(expected.ToUpper(), actual.ToUpper());
         }
 
         internal static bool VariantsMatch(string expected, string actual)
@@ -1624,10 +1645,10 @@ namespace UnityEngine.InputSystem.Layouts
                 // Before render behavior.
                 if (!string.IsNullOrEmpty(beforeRender))
                 {
-                    var beforeRenderLowerCase = beforeRender.ToLowerInvariant();
-                    if (beforeRenderLowerCase == "ignore")
+                    var beforeRenderUpperCase = beforeRender.ToUpperInvariant();
+                    if (beforeRenderUpperCase == "IGNORE")
                         layout.m_UpdateBeforeRender = false;
-                    else if (beforeRenderLowerCase == "update")
+                    else if (beforeRenderUpperCase == "UPDATE")
                         layout.m_UpdateBeforeRender = true;
                     else
                         throw new InvalidOperationException($"Invalid beforeRender setting '{beforeRender}' (should be 'ignore' or 'update')");
@@ -1636,10 +1657,10 @@ namespace UnityEngine.InputSystem.Layouts
                 // CanRunInBackground flag.
                 if (!string.IsNullOrEmpty(runInBackground))
                 {
-                    var runInBackgroundLowerCase = runInBackground.ToLowerInvariant();
-                    if (runInBackgroundLowerCase == "enabled")
+                    var runInBackgroundUpperCase = runInBackground.ToUpperInvariant();
+                    if (runInBackgroundUpperCase == "ENABLED")
                         layout.canRunInBackground = true;
-                    else if (runInBackgroundLowerCase == "disabled")
+                    else if (runInBackgroundUpperCase == "DISABLED")
                         layout.canRunInBackground = false;
                     else
                         throw new InvalidOperationException($"Invalid runInBackground setting '{beforeRender}' (should be 'enabled' or 'disabled')");
@@ -2194,6 +2215,9 @@ namespace UnityEngine.InputSystem.Layouts
             {
             }
 
+#if NET8_0_OR_GREATER
+            [Obsolete(DiagnosticId = "SYSLIB0051")]
+#endif
             protected LayoutNotFoundException(SerializationInfo info,
                                               StreamingContext context) : base(info, context)
             {

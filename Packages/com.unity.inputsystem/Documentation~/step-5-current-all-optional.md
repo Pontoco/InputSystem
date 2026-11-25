@@ -6,32 +6,8 @@ uid: input-system-step-5-optional
 
 For convenience, you can quickly access the last used device of a given type, or list all devices of a specific type. To do this, add support for a `current` and for an `all` getter to the API of `MyDevice`.
 
-```CSharp
-public class MyDevice : InputDevice, IInputCallbackReceiver
-{
-    //...
+[!code-cs[currentAndAll](../DocCodeSamples.Tests/CreateCustomDevice.cs#currentAndAll)]
 
-    public static MyDevice current { get; private set; }
+Call `base.MakeCurrent()` in your `MakeCurrent` override, as the sample does. Built-in `current` getters, such as `Gyroscope.current` when `MyDevice` derives from `Gyroscope`, depend on that call. For the rules that decide when a device becomes current, refer to [`InputDevice.MakeCurrent`](xref:UnityEngine.InputSystem.InputDevice).
 
-    public static IReadOnlyList<MyDevice> all => s_AllMyDevices;
-    private static List<MyDevice> s_AllMyDevices = new List<MyDevice>();
-
-    public override void MakeCurrent()
-    {
-        base.MakeCurrent();
-        current = this;
-    }
-
-    protected override void OnAdded()
-    {
-        base.OnAdded();
-        s_AllMyDevices.Add(this);
-    }
-
-    protected override void OnRemoved()
-    {
-        base.OnRemoved();
-        s_AllMyDevices.Remove(this);
-    }
-}
-```
+If you derive several classes from each other, each with its own `current`, your `MakeCurrent` overrides decide which device each `current` getter returns.

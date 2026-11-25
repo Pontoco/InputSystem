@@ -8,11 +8,11 @@ The **Control Type** setting allows you to select the type of control expected b
 
 Configuring an action's **Control Type** is typically done when you create a new action, however you can also change the control type of an existing action.
 
-To configure an action's action type:
+To configure an action's control type:
 
-1. [Create a new action](./create-edit-delete-actions.md) or select an existing in the [Actions Editor window](./actions-editor.md).
-2. With the action selected, in the right-hand [Action Properties panel](./action-properties-panel-reference.md), under **Action**, click the **Action Type** dropdown menu.
-3. Select the action type from the available [action type options](action-type-reference.md).
+1. [Create a new action](./create-edit-delete-actions.md) or select an existing one in the [Actions Editor window](./actions-editor.md).
+2. In the [Action Properties panel](./action-properties-panel-reference.md), under **Action**, set **Action Type** to **Value** or **Pass Through**. The **Control Type** setting isn't available for the **Button** action type. For more information, refer to [Action type reference](action-type-reference.md).
+3. In **Control Type**, select the type of control that the action expects. For the available types, refer to [Control types reference](control-types-reference.md).
 
 ## Additional resources
 

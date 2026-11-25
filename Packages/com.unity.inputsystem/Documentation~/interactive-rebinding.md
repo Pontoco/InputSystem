@@ -1,7 +1,7 @@
 ---
 uid: input-system-interactive-rebinding
 ---
-## Interactive rebinding
+# Interactive rebinding
 
 > [!NOTE]
 > To download a sample project which demonstrates how to set up a rebinding user interface with Input System APIs, open the Package Manager, select the Input System Package, and choose the sample project "Rebinding UI" to download.
@@ -13,13 +13,7 @@ To allow users to choose their own bindings interactively, use the  [`InputActio
 > [!IMPORTANT]
 > You must dispose of [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) instances with `Dispose()`, so that they don't leak memory on the unmanaged memory heap.
 
-```C#
-    void RemapButtonClicked(InputAction actionToRebind)
-    {
-        var rebindOperation = actionToRebind
-            .PerformInteractiveRebinding().Start();
-    }
-```
+[!code-cs[remapButtonClicked](../DocCodeSamples.Tests/InteractiveRebinding.cs#remapButtonClicked)]
 
 The [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) API is highly configurable to match your needs. For example, you can:
 

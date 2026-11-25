@@ -52,27 +52,27 @@ namespace UnityEngine.InputSystem
 
         // Note: Needs to be externalized from interface depending on C# version.
         public interface IInputAnalyticData
-#if UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR
             : UnityEngine.Analytics.IAnalytic.IData
 #endif
         {}
 
-        // Unity 2023.2+ deprecates legacy interfaces for registering and sending editor analytics and
-        // replaces them with attribute annotations and required interface implementations.
-        // The IInputAnalytic interface have been introduced here to support both variants
-        // of analytics reporting. Notice that a difference is that data is collected lazily as part
-        // of sending the analytics via the framework.
+        // In the editor, analytics are registered and sent via attribute annotations and the
+        // UnityEngine.Analytics.IAnalytic interface. The IInputAnalytic interface have been introduced
+        // here to support both that variant and reporting from players, where that framework is not
+        // available. Notice that a difference is that data is collected lazily as part of sending the
+        // analytics via the framework.
         public interface IInputAnalytic
-#if UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR
             : UnityEngine.Analytics.IAnalytic
-#endif // UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#endif // UNITY_EDITOR
         {
-            InputAnalyticInfo info { get; } // May be removed when only supporting 2023.2+ versions
+            InputAnalyticInfo info { get; }
 
-#if !UNITY_EDITOR || !UNITY_2023_2_OR_NEWER
+#if !UNITY_EDITOR
             // Conditionally mimic UnityEngine.Analytics.IAnalytic
             bool TryGatherData(out IInputAnalyticData data, out Exception error);
-#endif // !UNITY_EDITOR || !UNITY_2023_2_OR_NEWER
+#endif // !UNITY_EDITOR
         }
 
         public static void Initialize(InputManager manager)
@@ -145,9 +145,9 @@ namespace UnityEngine.InputSystem
             }
         }
 
-#if UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR
         [UnityEngine.Analytics.AnalyticInfo(eventName: kEventName, maxEventsPerHour: kMaxEventsPerHour, maxNumberOfElements: kMaxNumberOfElements, vendorKey: kVendorKey)]
-#endif // UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#endif // UNITY_EDITOR
         public struct StartupEventAnalytic : IInputAnalytic
         {
             public const string kEventName = "input_startup";
@@ -163,7 +163,7 @@ namespace UnityEngine.InputSystem
 
             public InputAnalyticInfo info => new InputAnalyticInfo(kEventName, kMaxEventsPerHour, kMaxNumberOfElements);
 
-#if UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR
             public bool TryGatherData(out UnityEngine.Analytics.IAnalytic.IData data, out Exception error)
 #else
             public bool TryGatherData(out IInputAnalyticData data, out Exception error)
@@ -246,10 +246,10 @@ namespace UnityEngine.InputSystem
             public float total_event_processing_time;
         }
 
-#if (UNITY_EDITOR && UNITY_2023_2_OR_NEWER)
+#if UNITY_EDITOR
         [UnityEngine.Analytics.AnalyticInfo(eventName: kEventName, maxEventsPerHour: kMaxEventsPerHour,
             maxNumberOfElements: kMaxNumberOfElements, vendorKey: kVendorKey)]
-#endif // (UNITY_EDITOR && UNITY_2023_2_OR_NEWER)
+#endif // UNITY_EDITOR
         public readonly struct ShutdownEventDataAnalytic : IInputAnalytic
         {
             public const string kEventName = "input_shutdown";
@@ -265,7 +265,7 @@ namespace UnityEngine.InputSystem
 
             public InputAnalyticInfo info => new InputAnalyticInfo(kEventName, kMaxEventsPerHour, kMaxNumberOfElements);
 
-#if UNITY_EDITOR && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR
             public bool TryGatherData(out UnityEngine.Analytics.IAnalytic.IData data, out Exception error)
 #else
             public bool TryGatherData(out IInputAnalyticData data, out Exception error)

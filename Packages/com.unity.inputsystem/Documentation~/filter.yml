@@ -94,3 +94,6 @@ apiRules:
   - exclude:
       uidRegex: ^UnityEngine\.InputSystem\.Users\.InputUser\.FindUserByAccount.*$
       type: Method
+  - exclude:
+      uidRegex: ^DocCodeSamples\.Tests(?:\..+)*$
+      type: Namespace

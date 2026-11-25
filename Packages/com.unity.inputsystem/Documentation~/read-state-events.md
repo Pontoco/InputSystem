@@ -10,21 +10,4 @@ The easiest way to access state contained in a state event is to rely on the Dev
 
 For example, the following code demonstrates how to read a value for [`Gamepad.leftStick`](xref:UnityEngine.InputSystem.Gamepad) from a state event targeted at a [`Gamepad`](xref:UnityEngine.InputSystem.Gamepad).
 
-```CSharp
-InputSystem.onEvent +=
-    (eventPtr, device) =>
-    {
-        // Ignore anything that isn't a state event.
-        if (!eventPtr.IsA<StateEvent>() && !eventPtr.IsA<DeltaStateEvent>())
-            return;
-
-        var gamepad = device as Gamepad;
-        if (gamepad == null)
-        {
-            // Event isn't for a gamepad or device ID is no longer valid.
-            return;
-        }
-
-        var leftStickValue = gamepad.leftStick.ReadValueFromEvent(eventPtr);
-    };
-```
+[!code-cs[readStateEvent](../DocCodeSamples.Tests/ReadStateEvents.cs#readStateEvent)]

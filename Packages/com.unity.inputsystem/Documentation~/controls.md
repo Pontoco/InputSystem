@@ -27,5 +27,5 @@ A **control** is a part of a [device](devices.md) that sends values to the Input
 
 - [Bindings](bindings.md)
 - [Devices](devices.md)
-- [Layouts](layouts.md)
+- [Layouts](Layouts.md)
 - [Device states](device-states.md)

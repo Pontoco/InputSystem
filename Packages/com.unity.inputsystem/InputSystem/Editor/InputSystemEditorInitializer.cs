@@ -65,13 +65,7 @@ namespace UnityEngine.InputSystem.Editor
         private static void SendEditorAnalytic(InputAnalytics.IInputAnalytic analytic)
         {
             #if ENABLE_CLOUD_SERVICES_ANALYTICS
-            #if UNITY_2023_2_OR_NEWER
             EditorAnalytics.SendAnalytic(analytic);
-            #elif UNITY_INPUT_SYSTEM_ENABLE_ANALYTICS || UNITY_2023_1_OR_NEWER
-            var info = analytic.info;
-            EditorAnalytics.RegisterEventWithLimit(info.Name, info.MaxEventsPerHour, info.MaxNumberOfElements, InputAnalytics.kVendorKey);
-            EditorAnalytics.SendEventWithLimit(info.Name, analytic);
-            #endif
             #endif
         }
 
@@ -104,13 +98,9 @@ namespace UnityEngine.InputSystem.Editor
 
         internal static bool IsDomainReloadDisabledForPlayMode()
         {
-            #if !ENABLE_CORECLR
             if (!EditorSettings.enterPlayModeOptionsEnabled || (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0)
                 return false;
             return true;
-            #else
-            return false;
-            #endif
         }
 
         /// <summary>
@@ -374,9 +364,7 @@ namespace UnityEngine.InputSystem.Editor
         private static void RegisterTestHooks()
         {
             InputSystemTestHooks.s_TestHookInitializeForPlayModeTests = TestHook_InitializeForPlayModeTests;
-#if !ENABLE_CORECLR
             InputSystemTestHooks.s_TestHookSimulateDomainReload = TestHook_SimulateDomainReload;
-#endif
             InputSystemTestHooks.s_TestHookEditorCleanup = TestHook_EditorCleanup;
         }
 
@@ -449,21 +437,13 @@ namespace UnityEngine.InputSystem.Editor
                     "\n\nNote: Changing the active input handling requires to restart the Editor.";
 
                 bool userChoseEnableAndRestart;
-#if UNITY_6000_3_OR_NEWER
                 userChoseEnableAndRestart = EditorUtility.DisplayDialog(
                     "Input System native platform backend not enabled",
                     dialogText,
-                    "Enable & Restart",
+                    "Enable and Restart",
                     "Don't Enable",
                     DialogOptOutDecisionType.ForThisSession,
                     "RestartInstalledInputHandlingWarning");
-#else
-                userChoseEnableAndRestart = EditorUtility.DisplayDialog(
-                    "Input System native platform backend not enabled",
-                    dialogText,
-                    "Enable & Restart",
-                    "Don't Enable");
-#endif
                 if (userChoseEnableAndRestart)
                 {
                     EditorPlayerSettingHelpers.newSystemBackendsEnabled = true;
@@ -501,6 +481,8 @@ namespace UnityEngine.InputSystem.Editor
 
                     InputSystem.s_Manager.m_ExitEditModeTime = s_DomainStateManager.exitEditModeTime;
                     InputSystem.s_Manager.m_EnterPlayModeTime = 0;
+
+                    InputActionState.RecordCallbacksBeforePlayMode();
                     break;
 
                 case PlayModeStateChange.EnteredPlayMode:
@@ -517,6 +499,11 @@ namespace UnityEngine.InputSystem.Editor
                 ////REVIEW: is there any other cleanup work we want to before? should we automatically nuke
                 ////        InputDevices that have been created with AddDevice<> during play mode?
                 case PlayModeStateChange.EnteredEditMode:
+                    // ensure we don't leave the time range open-ended incase entering play mode failed
+                    // otherwise we drop state events in edit mode when RUN_PLAYER_UPDATES_IN_EDIT_MODE is on
+                    InputSystem.s_Manager.m_ExitEditModeTime = 0;
+                    InputSystem.s_Manager.m_EnterPlayModeTime = 0;
+
                     InputSystem.DisableActions(false);
 
                     // Nuke all InputUsers.
@@ -524,6 +511,7 @@ namespace UnityEngine.InputSystem.Editor
 
                     // Nuke all InputActionMapStates. Releases their unmanaged memory.
                     InputActionState.DestroyAllActionMapStates();
+                    InputActionState.RemoveCallbacksAddedInPlayMode();
 
                     // Clear the Action reference from all InputActionReference objects
                     InputActionReference.InvalidateAll();
@@ -563,11 +551,7 @@ namespace UnityEngine.InputSystem.Editor
 
         private static bool HasNativeObject(Object obj)
         {
-#if UNITY_6000_3_OR_NEWER
             return EditorUtility.EntityIdToObject(obj.GetEntityId()) != null;
-#else
-            return EditorUtility.InstanceIDToObject(obj.GetInstanceID()) != null;
-#endif
         }
 
         #region Test Hooks
@@ -589,7 +573,6 @@ namespace UnityEngine.InputSystem.Editor
 #endif
         }
 
-#if !ENABLE_CORECLR
         private static void TestHook_SimulateDomainReload(IInputRuntime runtime)
         {
             InputSystem.s_Manager.TestHook_RemoveDevicesForSimulatedDomainReload();
@@ -601,7 +584,6 @@ namespace UnityEngine.InputSystem.Editor
             InitializeInEditor(calledFromCtor: true, runtime);
         }
 
-#endif
 
         private static void TestHook_EditorCleanup()
         {

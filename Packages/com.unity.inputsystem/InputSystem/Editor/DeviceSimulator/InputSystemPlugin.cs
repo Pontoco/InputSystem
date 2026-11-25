@@ -68,7 +68,7 @@ namespace UnityEngine.InputSystem.Editor
         {
             m_RootElement = new VisualElement();
             m_RootElement.Add(new HelpBox(
-                L10n.Tr("Manages Input System devices while the Simulator is focused."),
+                L10n.Tr("Manages Input System devices while the Device Simulator is focused.", null),
                 HelpBoxMessageType.Info));
             return m_RootElement;
         }

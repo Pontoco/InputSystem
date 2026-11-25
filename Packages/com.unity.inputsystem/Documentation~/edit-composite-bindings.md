@@ -4,42 +4,66 @@ uid: input-system-edit-composite-bindings
 
 # Edit composite bindings
 
-You can add, edit, and delete [composite bindings](composite-bindings.md) in the [Actions Editor window](actions-editor.md).
+Assign controls to the parts of a composite binding, change its type, and bind more than one control to a part.
 
-When you [add a composite binding](./add-duplicate-delete-binding.md), the Input System creates a set of individual sub-bindings, or **parts** to match the type of composite. For example, a 2D Vector composite has four parts, up, down, left and right. These are visible in the hierarchy of the selected action in the Actions panel. Each part is a **simple binding** as described in [binding types](./binding-types.md).
+When you add a [composite binding](composite-bindings.md) to an action, the Input System creates one part for each input that the composite type needs. For example, a **2D Vector** composite has four parts: **Up**, **Down**, **Left**, and **Right**. In the **Actions** panel, the parts appear under the composite binding. Each part is a [simple binding](introduction-to-bindings.md#simple-and-composite-bindings), and displays **\<No Binding\>** until you assign a control to it.
 
-A new composite binding's parts are initially unassigned, and display "No Binding" in the actions panel.
+## Prerequisites
 
-## Assign bindings to each part of the composite
+Add a composite binding to an action in the **Input Actions Editor** window. For more information, refer to [Add, duplicate, or delete a binding](add-duplicate-delete-binding.md).
 
-To assign bindings to each part of the composite:
+## Assign a control to each part
 
-1. In the Actions panel, select the Action whose composite binding you want to edit.
-2. Expand the Action's hierarchy as necessary to display the composite binding and its parts.
-3. Select the part you want to configure
-4. In the Binding Properties panel, [select a control for this part](./select-control-binding.md) using the Path field.
+To assign a control to each part of a composite binding:
 
-## Change a composite's type
+1. In the **Actions** panel, expand the action and the composite binding to display the composite's parts.
+1. Select a part.
+1. In the **Binding Properties** panel, use the **Path** property to [select a control](select-control-binding.md) for the part.
 
-A composite binding's type controls the selection of parts it has, and what value it outputs. To change a composite's type:
+Assign a control to each of the other parts in the same way. The composite binding then responds to input from the controls you assigned to its parts.
 
-1. In the Actions panel, select the Action whose type you want to change.
-2. Expand the Action's hierarchy as necessary to display the composite binding.
-3. Select the composite binding.
-4. In the Binding Properties panel, select a new **Composite Type**.
+## Change the type of a composite binding
 
-Changing a composite binding's type will change which parts it has, and any configurations on parts that are removed are lost.
+A composite binding's type determines which parts it has, and what type of value it outputs. To change the type:
 
-## Add or remove extra parts of the composite
+1. In the **Actions** panel, expand the action and select the composite binding.
+1. In the **Binding Properties** panel, select a different **Composite Type**.
 
-You can assign multiple bindings to the same part, and duplicate, cut, copy and paste individual part bindings. To do this:
+The composite binding now has the parts of the type you selected. The Input System reuses the existing parts, in order, as the parts of that type, and keeps the controls assigned to them. It then adds any parts that the type needs, and deletes any extra parts, including parts you duplicated. After you change the type, check that each part has the control you expect.
 
-1. In the Actions panel, select the Action whose composite binding you want to edit.
-2. Expand the Action's hierarchy as necessary to display the composite binding and its parts.
-3. Select the part you want to duplicate or remove
-4. Right-click the part, and select Duplicate, Delete, Copy, Cut, or Paste
+## Bind multiple controls to one part
 
-By duplicating bindings and then editing the new duplicates, you can bind multiple contrls to the same composite part. For example, to create a single 2D composite which receives input from the WSAD keys and the arrow keys on a keyboard.
+A part can have more than one binding. The part combines the input from all the controls bound to it. For example, a single **2D Vector** composite can respond to both the **W**, **A**, **S**, and **D** keys and the arrow keys.
 
-![The Keyboard setting under Move on the Actions panel displays duplicated part bindings.](./Images/DuplicatedPartBindings.png)<br/>
-*A composite 2D vector binding with duplicated parts, allowing multiple keyboard keys to activate the same part of the composite.*
+To bind another control to a part:
+
+1. In the **Actions** panel, expand the action and the composite binding.
+1. Right-click (macOS: **Ctrl**+click) the part, then select **Duplicate**.
+1. Select the duplicate.
+1. In the **Binding Properties** panel, use the **Path** property to select a different control.
+
+The part now responds to input from both controls.
+
+![The Actions panel shows the Move action's Keyboard composite, with two bindings on each of the Up, Down, Left, and Right parts.](Images/DuplicatedPartBindings.png)<br/>
+_A **2D Vector** composite with two bindings on each part: one for the **W**, **A**, **S**, and **D** keys, and one for the arrow keys._
+
+## Move a binding to a different part
+
+To move a binding to a different part:
+
+1. In the **Actions** panel, select the binding.
+1. In the **Binding Properties** panel, set **Composite Part** to the part you want.
+
+## Delete a binding from a part
+
+To delete a binding from a part:
+
+1. In the **Actions** panel, right-click the binding.
+1. Select **Delete**.
+
+## Additional resources
+
+- [Binding Properties panel reference](binding-properties-panel-reference.md)
+- [Input Actions Editor window reference](input-actions-editor-window-reference.md)
+- [Create custom composite bindings](create-custom-composite-binding.md)
+- [Add composite bindings in code](add-composite-bindings-code.md)

@@ -1,6 +1,5 @@
 #if UNITY_EDITOR || UNITY_ANDROID || PACKAGE_DOCS_GENERATION
 using System;
-using System.Linq;
 using System.Runtime.InteropServices;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.LowLevel;
@@ -240,6 +239,53 @@ namespace UnityEngine.InputSystem.Android
         variants = AndroidGameControllerState.Variants.Gamepad + InputControlLayout.VariantSeparator + AndroidGameControllerState.Variants.DPadAxes)]
     public class DualShock4GamepadAndroid : DualShockGamepad
     {
+        Color? m_LightBarColor;
+
+        /// <inheritdoc />
+        protected override void OnAdded()
+        {
+            base.OnAdded();
+
+            Application.focusChanged -= OnApplicationFocusChanged;
+            Application.focusChanged += OnApplicationFocusChanged;
+
+            // A reconnected controller comes back with its own colour
+            if (m_LightBarColor.HasValue)
+                SendLightBarColor(m_LightBarColor.Value);
+        }
+
+        /// <inheritdoc />
+        protected override void OnRemoved()
+        {
+            Application.focusChanged -= OnApplicationFocusChanged;
+
+            base.OnRemoved();
+        }
+
+        // Another application can set the colour while this one doesn't have focus
+        internal void OnApplicationFocusChanged(bool hasFocus)
+        {
+            if (hasFocus && m_LightBarColor.HasValue)
+                SendLightBarColor(m_LightBarColor.Value);
+        }
+
+        /// <inheritdoc />
+        /// <remarks>
+        /// On Android, the light bar color can only be set over Bluetooth on Android 13 or later.
+        /// When the application exits, the light bar shows the color another running application set, or turns off if none did.
+        /// Another application can change the color; the Input System sets the last color again when the application gets focus.
+        /// </remarks>
+        public override void SetLightBarColor(Color color)
+        {
+            m_LightBarColor = color;
+            SendLightBarColor(color);
+        }
+
+        void SendLightBarColor(Color color)
+        {
+            var command = SetLightColorCommand.Create(color);
+            ExecuteCommand(ref command);
+        }
     }
 
     /// <summary>

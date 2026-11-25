@@ -651,7 +651,14 @@ namespace UnityEngine.InputSystem.EnhancedTouch
 
         internal static void AddTouchscreen(Touchscreen screen)
         {
-            Debug.Assert(!s_GlobalState.touchscreens.ContainsReference(screen), "Already added touchscreen");
+            // Do not track screen if state is not set up yet.
+            if (s_GlobalState.playerState.updateMask == InputUpdateType.None)
+                return;
+
+            // Early out if screen is already registered.
+            if (s_GlobalState.touchscreens.ContainsReference(screen))
+                return;
+
             s_GlobalState.touchscreens.AppendWithCapacity(screen, capacityIncrement: 5);
 
             // Add finger tracking to states.
@@ -663,10 +670,13 @@ namespace UnityEngine.InputSystem.EnhancedTouch
 
         internal static void RemoveTouchscreen(Touchscreen screen)
         {
-            Debug.Assert(s_GlobalState.touchscreens.ContainsReference(screen), "Did not add touchscreen");
+            // The global touch state may have been reset (see AddFingers) after this screen was registered,
+            // so it may not have been added yet. Early return if nothing to remove.
+            var index = s_GlobalState.touchscreens.IndexOfReference(screen);
+            if (index < 0)
+                return;
 
             // Remove from list.
-            var index = s_GlobalState.touchscreens.IndexOfReference(screen);
             s_GlobalState.touchscreens.RemoveAtWithCapacity(index);
 
             // Remove fingers from states.
@@ -772,6 +782,12 @@ namespace UnityEngine.InputSystem.EnhancedTouch
 
             public void AddFingers(Touchscreen screen)
             {
+                // The global touch state may have been reset without a matching EnhancedTouchSupport.Enable() call yet.
+                // Building a Finger with a None mask would make InputStateHistory.updateMask reject it.
+                // Skip until the state is set up again.
+                if (updateMask == InputUpdateType.None)
+                    return;
+
                 var touchCount = screen.touches.Count;
                 ArrayHelpers.EnsureCapacity(ref fingers, totalFingerCount, touchCount);
                 for (var i = 0; i < touchCount; ++i)
@@ -783,6 +799,11 @@ namespace UnityEngine.InputSystem.EnhancedTouch
 
             public void RemoveFingers(Touchscreen screen)
             {
+                // AddFingers may have skipped setup for this screen entirely, leaving fingers unallocated.
+                // Nothing to remove in that case.
+                if (fingers == null)
+                    return;
+
                 var touchCount = screen.touches.Count;
                 for (var i = 0; i < fingers.Length; ++i)
                 {

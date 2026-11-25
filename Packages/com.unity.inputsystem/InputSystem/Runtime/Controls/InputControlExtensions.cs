@@ -1118,8 +1118,12 @@ namespace UnityEngine.InputSystem
             if (magnitude < 0)
                 magnitude = InputSystem.settings.defaultButtonPressPoint;
 
-            foreach (var control in eventPtr.EnumerateControls(Enumerate.IgnoreControlsInDefaultState, magnitudeThreshold: magnitude))
+            // Include useStateFrom controls such as touch press, but still skip synthetic ones.
+            foreach (var control in eventPtr.EnumerateControls(Enumerate.IgnoreControlsInDefaultState | Enumerate.IncludeSyntheticControls, magnitudeThreshold: magnitude))
             {
+                if (control.synthetic)
+                    continue;
+
                 // Skip if the value didn't change. For IInputStateCallbackReceiver devices (e.g. Touchscreen),
                 // the event may not carry full device state, so fall back to checking the control was at
                 // default (not pressed) before this event.
@@ -1156,8 +1160,11 @@ namespace UnityEngine.InputSystem
             if (magnitude < 0)
                 magnitude = InputSystem.settings.defaultButtonPressPoint;
 
-            foreach (var control in eventPtr.EnumerateControls(Enumerate.IgnoreControlsInDefaultState, magnitudeThreshold: magnitude))
+            // Include useStateFrom controls such as touch press, but still skip synthetic ones.
+            foreach (var control in eventPtr.EnumerateControls(Enumerate.IgnoreControlsInDefaultState | Enumerate.IncludeSyntheticControls, magnitudeThreshold: magnitude))
             {
+                if (control.synthetic)
+                    continue;
                 if (buttonControlsOnly && !control.isButton)
                     continue;
                 yield return control;
@@ -1616,7 +1623,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder At(InputDevice device, int index)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (device == null)
                     throw new ArgumentNullException(nameof(device));
                 if (index < 0 || index >= device.m_ChildrenForEachControl.Length)
@@ -1630,7 +1637,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithParent(InputControl parent)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (parent == null)
                     throw new ArgumentNullException(nameof(parent));
                 if (parent == control)
@@ -1643,7 +1650,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithName(string name)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(name))
                     throw new ArgumentNullException(nameof(name));
 #endif
@@ -1654,7 +1661,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithDisplayName(string displayName)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(displayName))
                     throw new ArgumentNullException(nameof(displayName));
 #endif
@@ -1665,7 +1672,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithShortDisplayName(string shortDisplayName)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(shortDisplayName))
                     throw new ArgumentNullException(nameof(shortDisplayName));
 #endif
@@ -1676,7 +1683,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithLayout(InternedString layout)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (layout.IsEmpty())
                     throw new ArgumentException("Layout name cannot be empty", nameof(layout));
 #endif
@@ -1687,7 +1694,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithUsages(int startIndex, int count)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (startIndex < 0 || startIndex >= control.device.m_UsagesForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(startIndex));
                 if (count < 0 || startIndex + count > control.device.m_UsagesForEachControl.Length)
@@ -1701,7 +1708,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithAliases(int startIndex, int count)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (startIndex < 0 || startIndex >= control.device.m_AliasesForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(startIndex));
                 if (count < 0 || startIndex + count > control.device.m_AliasesForEachControl.Length)
@@ -1715,7 +1722,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public ControlBuilder WithChildren(int startIndex, int count)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (startIndex < 0 || startIndex >= control.device.m_ChildrenForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(startIndex));
                 if (count < 0 || startIndex + count > control.device.m_ChildrenForEachControl.Length)
@@ -1754,7 +1761,7 @@ namespace UnityEngine.InputSystem
                 where TValue : struct
                 where TProcessor : InputProcessor<TValue>
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (processor == null)
                     throw new ArgumentNullException(nameof(processor));
 #endif
@@ -1808,7 +1815,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithName(string name)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(name))
                     throw new ArgumentNullException(nameof(name));
 #endif
@@ -1819,7 +1826,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithDisplayName(string displayName)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(displayName))
                     throw new ArgumentNullException(nameof(displayName));
 #endif
@@ -1830,7 +1837,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithShortDisplayName(string shortDisplayName)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (string.IsNullOrEmpty(shortDisplayName))
                     throw new ArgumentNullException(nameof(shortDisplayName));
 #endif
@@ -1841,7 +1848,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithLayout(InternedString layout)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (layout.IsEmpty())
                     throw new ArgumentException("Layout name cannot be empty", nameof(layout));
 #endif
@@ -1852,7 +1859,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithChildren(int startIndex, int count)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (startIndex < 0 || startIndex >= device.device.m_ChildrenForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(startIndex));
                 if (count < 0 || startIndex + count > device.device.m_ChildrenForEachControl.Length)
@@ -1880,7 +1887,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithControlUsage(int controlIndex, InternedString usage, InputControl control)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (controlIndex < 0 || controlIndex >= device.m_UsagesForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(controlIndex));
                 if (usage.IsEmpty())
@@ -1896,7 +1903,7 @@ namespace UnityEngine.InputSystem
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public DeviceBuilder WithControlAlias(int controlIndex, InternedString alias)
             {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
                 if (controlIndex < 0 || controlIndex >= device.m_AliasesForEachControl.Length)
                     throw new ArgumentOutOfRangeException(nameof(controlIndex));
                 if (alias.IsEmpty())

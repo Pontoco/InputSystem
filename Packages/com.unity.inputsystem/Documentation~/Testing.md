@@ -16,6 +16,6 @@ The Input System includes support for automated input tests. Generated input in 
 
 ## Additional resources
 
-- [Actions](actions.md)
+- [Actions](Actions.md)
 - [The Player Input component](player-input-component.md)
-- [Layouts](layouts.md)
+- [Layouts](Layouts.md)

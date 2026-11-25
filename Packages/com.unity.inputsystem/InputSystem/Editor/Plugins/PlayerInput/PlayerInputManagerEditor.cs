@@ -60,15 +60,15 @@ namespace UnityEngine.InputSystem.Editor
             {
                 case PlayerNotifications.SendMessages:
                     if (m_SendMessagesHelpText == null)
-                        m_SendMessagesHelpText = EditorGUIUtility.TrTextContent(
-                            $"Will SendMessage() to GameObject: " + string.Join(",", PlayerInputManager.messages));
+                        m_SendMessagesHelpText = L10n.TextContent(
+                            $"Will SendMessage() to GameObject: " + string.Join(",", PlayerInputManager.messages), null, null, null);
                     EditorGUILayout.HelpBox(m_SendMessagesHelpText);
                     break;
 
                 case PlayerNotifications.BroadcastMessages:
                     if (m_BroadcastMessagesHelpText == null)
-                        m_BroadcastMessagesHelpText = EditorGUIUtility.TrTextContent(
-                            $"Will BroadcastMessage() to GameObject: " + string.Join(",", PlayerInputManager.messages));
+                        m_BroadcastMessagesHelpText = L10n.TextContent(
+                            $"Will BroadcastMessage() to GameObject: " + string.Join(",", PlayerInputManager.messages), null, null, null);
                     EditorGUILayout.HelpBox(m_BroadcastMessagesHelpText);
                     break;
 
@@ -117,13 +117,13 @@ namespace UnityEngine.InputSystem.Editor
             // Enabled-by-default.
             var allowJoiningProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_AllowJoining));
             if (m_AllowingJoiningLabel == null)
-                m_AllowingJoiningLabel = new GUIContent("Joining Enabled By Default", allowJoiningProperty.GetTooltip());
+                m_AllowingJoiningLabel = new GUIContent("Joining Enabled By Default", allowJoiningProperty.tooltip);
             EditorGUILayout.PropertyField(allowJoiningProperty, m_AllowingJoiningLabel);
 
             // Max player count.
             var maxPlayerCountProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_MaxPlayerCount));
             if (m_EnableMaxPlayerCountLabel == null)
-                m_EnableMaxPlayerCountLabel = EditorGUIUtility.TrTextContent("Limit Number of Players", maxPlayerCountProperty.GetTooltip());
+                m_EnableMaxPlayerCountLabel = L10n.TextContent("Limit Number of Players", maxPlayerCountProperty.tooltip, null, null);
             if (maxPlayerCountProperty.intValue > 0)
                 m_MaxPlayerCountEnabled = true;
             m_MaxPlayerCountEnabled = EditorGUILayout.Toggle(m_EnableMaxPlayerCountLabel, m_MaxPlayerCountEnabled);
@@ -176,7 +176,7 @@ namespace UnityEngine.InputSystem.Editor
             // Split-screen toggle.
             var splitScreenProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_SplitScreen));
             if (m_SplitScreenLabel == null)
-                m_SplitScreenLabel = new GUIContent("Enable Split-Screen", splitScreenProperty.GetTooltip());
+                m_SplitScreenLabel = new GUIContent("Enable Split-Screen", splitScreenProperty.tooltip);
             EditorGUILayout.PropertyField(splitScreenProperty, m_SplitScreenLabel);
             if (!splitScreenProperty.boolValue)
                 return;
@@ -187,13 +187,13 @@ namespace UnityEngine.InputSystem.Editor
             var maintainAspectRatioProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_MaintainAspectRatioInSplitScreen));
             if (m_MaintainAspectRatioLabel == null)
                 m_MaintainAspectRatioLabel =
-                    new GUIContent("Maintain Aspect Ratio", maintainAspectRatioProperty.GetTooltip());
+                    new GUIContent("Maintain Aspect Ratio", maintainAspectRatioProperty.tooltip);
             EditorGUILayout.PropertyField(maintainAspectRatioProperty, m_MaintainAspectRatioLabel);
 
             // Fixed-number toggle.
             var fixedNumberProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_FixedNumberOfSplitScreens));
             if (m_EnableFixedNumberOfSplitScreensLabel == null)
-                m_EnableFixedNumberOfSplitScreensLabel = EditorGUIUtility.TrTextContent("Set Fixed Number", fixedNumberProperty.GetTooltip());
+                m_EnableFixedNumberOfSplitScreensLabel = L10n.TextContent("Set Fixed Number", fixedNumberProperty.tooltip, null, null);
             if (fixedNumberProperty.intValue > 0)
                 m_FixedNumberOfSplitScreensEnabled = true;
             m_FixedNumberOfSplitScreensEnabled = EditorGUILayout.Toggle(m_EnableFixedNumberOfSplitScreensLabel,
@@ -204,8 +204,8 @@ namespace UnityEngine.InputSystem.Editor
                 if (fixedNumberProperty.intValue < 0)
                     fixedNumberProperty.intValue = 4;
                 if (m_FixedNumberOfSplitScreensLabel == null)
-                    m_FixedNumberOfSplitScreensLabel = EditorGUIUtility.TrTextContent("Number of Screens",
-                        fixedNumberProperty.tooltip);
+                    m_FixedNumberOfSplitScreensLabel = L10n.TextContent("Number of Screens",
+                        fixedNumberProperty.tooltip, null, null);
                 EditorGUILayout.PropertyField(fixedNumberProperty, m_FixedNumberOfSplitScreensLabel);
                 --EditorGUI.indentLevel;
             }
@@ -217,7 +217,7 @@ namespace UnityEngine.InputSystem.Editor
             // Split-screen area.
             var splitScreenAreaProperty = serializedObject.FindProperty(nameof(PlayerInputManager.m_SplitScreenRect));
             if (m_SplitScreenAreaLabel == null)
-                m_SplitScreenAreaLabel = new GUIContent("Screen Rectangle", splitScreenAreaProperty.GetTooltip());
+                m_SplitScreenAreaLabel = new GUIContent("Screen Rectangle", splitScreenAreaProperty.tooltip);
             EditorGUILayout.PropertyField(splitScreenAreaProperty, m_SplitScreenAreaLabel);
 
             --EditorGUI.indentLevel;
@@ -251,10 +251,10 @@ namespace UnityEngine.InputSystem.Editor
         [SerializeField] private bool m_MaxPlayerCountEnabled;
         [SerializeField] private bool m_FixedNumberOfSplitScreensEnabled;
 
-        [NonSerialized] private readonly GUIContent m_JoiningGroupLabel = EditorGUIUtility.TrTextContent("Joining");
-        [NonSerialized] private readonly GUIContent m_SplitScreenGroupLabel = EditorGUIUtility.TrTextContent("Split-Screen");
-        [NonSerialized] private readonly GUIContent m_EventsLabel = EditorGUIUtility.TrTextContent("Events");
-        [NonSerialized] private readonly GUIContent m_DebugLabel = EditorGUIUtility.TrTextContent("Debug");
+        [NonSerialized] private readonly GUIContent m_JoiningGroupLabel = L10n.TextContent("Joining", null, null, null);
+        [NonSerialized] private readonly GUIContent m_SplitScreenGroupLabel = L10n.TextContent("Split-Screen", null, null, null);
+        [NonSerialized] private readonly GUIContent m_EventsLabel = L10n.TextContent("Events", null, null, null);
+        [NonSerialized] private readonly GUIContent m_DebugLabel = L10n.TextContent("Debug", null, null, null);
         [NonSerialized] private GUIContent m_SendMessagesHelpText;
         [NonSerialized] private GUIContent m_BroadcastMessagesHelpText;
         [NonSerialized] private GUIContent m_AllowingJoiningLabel;

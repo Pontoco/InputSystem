@@ -48,8 +48,7 @@ To feed input, the easiest way is to use the [`Press(button)`](xref:UnityEngine.
             trace.SubscribeTo(action1);
             trace.SubscribeTo(action2);
 
-            runtime.currentTime = 0.234f;
-            runtime.advanceTimeEachDynamicUpdate = 0;
+            currentTime = 0.234;
 
             action1.Disable();
             action2.Disable();

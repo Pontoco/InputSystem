@@ -6,14 +6,7 @@ uid: input-system-control-items
 
 Each layout is comprised of zero or more Control items. Each item either describes a new Control, or modifies the properties of an existing Control. The latter can also reach down into the hierarchy and modify properties of a Control added implicitly as a child by another item.
 
-```CSharp
-    // Add a dpad Control.
-    [InputControl(layout = "Dpad")]
-    // And now modify the properties of the "up" Control that was added by the
-    // "Dpad" layout above.
-    [InputControl(name = "dpad/up", displayName = "DPADUP")]
-    public int buttons;
-```
+[!code-cs[modifyChildControl](../DocCodeSamples.Tests/ControlItems.cs#modifyChildControl)]
 
 The following table details the properties that a Control item can have. These can be set as properties on [`InputControlAttribute`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute), as properties on the Control in JSON, or through methods on [`InputControlLayout.Builder.ControlBuilder`](xref:UnityEngine.InputSystem.Layouts.InputControlLayout.Builder.ControlBuilder).
 
@@ -31,7 +24,7 @@ The following table details the properties that a Control item can have. These c
 |[`sizeInBits`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|The total size of the Control's state, in bits.|
 |[`arraySize`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|If this is set to a non-zero value, the system will create an array of Controls of this size.|
 |[`parameters`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|Any parameters to be passed to the Control. The system will apply these to any fields the Control type might have, such as [`AxisControl.scaleFactor`](xref:UnityEngine.InputSystem.Controls.AxisControl).|
-|[`processors`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|[Processors](processors.md) to apply to the Control.|
+|[`processors`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|[Processors](Processors.md) to apply to the Control.|
 |[`noisy`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|Whether the Control is to be considered [noisy](noisy-controls.md).|
 |[`synthetic`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|Whether the Control is to be considered [synthetic](synthetic-controls.md).|
 |[`defaultState`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute)|Default initial value of the state __memory__ Control.|

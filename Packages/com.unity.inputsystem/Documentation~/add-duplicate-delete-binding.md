@@ -2,36 +2,52 @@
 uid: input-system-edit-bindings
 ---
 
-# Add, duplicate or delete a binding
+# Add, duplicate, or delete a binding
 
-Open the [Actions Editor window](actions-editor.md) to add, duplicate, or delete bindings.
+Add bindings to connect an action to the controls that trigger it, duplicate a binding to reuse its settings, or delete a binding you no longer need.
+
+For information about bindings and the difference between simple and composite bindings, refer to [Introduction to bindings](introduction-to-bindings.md).
+
+## Prerequisites
+
+Open the actions you want to edit:
+
+- For an input action asset, double-click the asset in the **Project** window. The asset opens in the **Input Actions Editor** window.
+- For project-wide actions, go to **Edit** > **Project Settings** > **Input System Package**.
+
+For more information, refer to [Input Actions Editor window reference](input-actions-editor-window-reference.md).
 
 ## Add a binding
 
 To add a new binding to an action:
 
-1. Select the Add (+) icon on the action.
-2. Select the appropriate [binding type](binding-types.md) from the menu that appears.
+1. In the **Actions** panel, select **Add** (**+**) on the action, or right-click (macOS: **Ctrl**+click) the action.
+1. From the menu that appears, select **Add Binding** to add a simple binding, or select a composite type to add a [composite binding](composite-bindings.md).
 
-Once you have added a binding, the next step is usually to configure its [control path](./control-paths.md).
-
-## Delete a binding
-
-To delete an existing binding from an action:
-
-1. Right-click the action.
-2. Select __Delete__ from the context menu.
+After you add a binding, configure its [control path](control-paths.md).
 
 ## Duplicate a binding
 
 To duplicate an existing binding on an action:
 
-1. Right-click the action.
-2. Select __Duplicate__ from the context menu.
+1. In the **Actions** panel, right-click the binding.
+1. Select **Duplicate**.
 
-## Multiple bindings
+The duplicate appears below the original binding, with the same properties.
 
-You can add multiple bindings to an action, which is generally useful for supporting multiple types of input device. For example, in the default set of actions, the "Move" action has a binding to the left gamepad stick and the WSAD keys, which means input through any of these bindings will perform the action.
+## Delete a binding
 
-![The default "move" action with its multiple bindings highlighted](./Images/ActionWithMultipleBindings.png)<br/>
-_The default "Move" action in the Actions Editor window, displaying the multiple bindings associated with it._
+To delete an existing binding from an action:
+
+1. In the **Actions** panel, right-click the binding.
+1. Select **Delete**.
+
+The binding no longer appears in the **Actions** panel.
+
+## Additional resources
+
+- [Select a control for a binding](select-control-binding.md)
+- [Edit composite bindings](edit-composite-bindings.md)
+- [Group bindings to control schemes](group-binding-to-control-scheme.md)
+- [Binding Properties panel reference](binding-properties-panel-reference.md)
+- [Add, change, and erase bindings in code](add-change-erase-bindings-code.md)

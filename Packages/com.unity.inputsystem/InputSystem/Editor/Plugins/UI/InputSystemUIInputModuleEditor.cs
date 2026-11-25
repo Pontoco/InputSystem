@@ -16,7 +16,7 @@ namespace UnityEngine.InputSystem.UI.Editor
         // ISX-1966 - It's unclear if this initializer will work correctly with CoreCLR and needs to be investigated.
         static InputSystemUIInputModuleEditor()
         {
-#if UNITY_6000_0_OR_NEWER && ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM
             InputModuleComponentFactory.SetInputModuleComponentOverride(
                 go => ObjectFactory.AddComponent<InputSystemUIInputModule>(go));
 #endif
@@ -188,10 +188,10 @@ namespace UnityEngine.InputSystem.UI.Editor
             m_AdvancedFoldoutState = EditorGUILayout.Foldout(m_AdvancedFoldoutState, new GUIContent("Advanced"), true);
             if (m_AdvancedFoldoutState)
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("m_CursorLockBehavior"),
-                    EditorGUIUtility.TrTextContent("Cursor Lock Behavior",
+                    L10n.TextContent("Cursor Lock Behavior",
                         $"Controls the origin point of UI raycasts when the cursor is locked. {InputSystemUIInputModule.CursorLockBehavior.OutsideScreen} " +
                         $"is the default behavior and will force the raycast to miss all objects. {InputSystemUIInputModule.CursorLockBehavior.ScreenCenter} " +
-                        $"will cast the ray from the center of the screen."));
+                        $"will cast the ray from the center of the screen.", null, null));
 
             if (GUI.changed)
                 serializedObject.ApplyModifiedProperties();

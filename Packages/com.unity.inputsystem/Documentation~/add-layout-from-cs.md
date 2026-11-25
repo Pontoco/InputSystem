@@ -9,33 +9,11 @@ In its most basic form, a layout can be expressed by a C# class derived from:
 * [`InputControl`](xref:UnityEngine.InputSystem.InputControl) for a Control layout.
 * [`InputDevice`](xref:UnityEngine.InputSystem.InputDevice) for a Device layout.
 
-```CSharp
-// The InputControlLayout attribute is not strictly necessary here.
-// However, you can use it to set additional properties (such as
-// a custom display name for the layout).
-[InputControlLayout]
-public class MyDevice : InputDevice
-{
-    public AxisControl axis { get; private set; }
-    public ButtonControl button { get; private set; }
-
-    protected override void FinishSetup(InputDeviceBuilder builder)
-    {
-        base.FinishSetup(builder);
-
-        axis = builder.GetControl<AxisControl>("axis");
-        button = builder.GetControl<ButtonControl>("button");
-    }
-}
-```
+[!code-cs[deviceClass](../DocCodeSamples.Tests/AddLayoutFromCs.cs#deviceClass)]
 
 You can then register the layout with [`InputSystem.RegisterLayout`](xref:UnityEngine.InputSystem.InputSystem). This works the same for Control and for Device layouts.
 
-```CSharp
-// Note: This should generally be done from InitializeOnLoad/
-// RuntimeInitializeOnLoad code.
-InputSystem.RegisterLayout<MyDevice>();
-```
+[!code-cs[registerLayout](../DocCodeSamples.Tests/AddLayoutFromCs.cs#registerLayout)]
 
 When the layout is instantiated, the system looks at every field and property defined directly in the type to potentially turn it into one or more [Control items](control-items.md).
 
@@ -50,30 +28,4 @@ When the layout is instantiated, the system looks at every field and property de
 
 When you implement support for a new Input Device, there's usually an existing data format in which the Input System receives input for the Device. The easiest way to add support for the data format is to describe it with a C# struct annotated with [`InputControlAttribute`](xref:UnityEngine.InputSystem.Layouts.InputControlAttribute).
 
-```CSharp
-public struct MyDeviceState : IInputStateTypeInfo
-{
-    public FourCC format => new FourCC('M', 'D', 'E', 'V');
-
-    [InputControl(name = "button1", layout = "Button", bit = 0)]
-    [InputControl(name = "button2", layout = "Button", bit = 1)]
-    [InputControl(name = "dpad", layout = "Dpad", bit = 2, sizeInBits = 4)]
-    [InputControl(name = "dpad/up", bit = 2)]
-    [InputControl(name = "dpad/down", bit = 3)]
-    [InputControl(name = "dpad/left", bit = 4)]
-    [InputControl(name = "dpad/right", bit = 5)]
-    public int buttons;
-
-    [InputControl(layout = "Stick")]
-    public Vector2 stick;
-
-    [InputControl(layout = "Axis")] // Automatically converts from byte to float.
-    public byte trigger;
-}
-
-// The Device must be directed to the state struct we have created.
-[InputControlLayout(stateType = typeof(MyDeviceState)]
-public class MyDevice : InputDevice
-{
-}
-```
+[!code-cs[stateStruct](../DocCodeSamples.Tests/AddLayoutFromCs.cs#stateStruct)]

@@ -1,4 +1,4 @@
-#if UNITY_EDITOR && ENABLE_INPUT_SYSTEM && UNITY_2023_2_OR_NEWER
+#if UNITY_EDITOR && ENABLE_INPUT_SYSTEM
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine.InputSystem.Editor;
@@ -134,4 +134,4 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
     }
 }
 
-#endif // UNITY_EDITOR && ENABLE_INPUT_SYSTEM && UNITY_2023_2_OR_NEWER
+#endif // UNITY_EDITOR && ENABLE_INPUT_SYSTEM

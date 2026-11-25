@@ -2,23 +2,21 @@
 uid: input-system-workflows
 ---
 
-# Input System Workflows
+# Input System workflows
 
-There are multiple ways to use the Input System, however the primary and recommended workflow is to use the **Input Actions** panel in the **Project Settings window** to configure your project-wide actions and bindings, get references to those Actions in your code's Start method, then read the values for those actions in your Update method.
+Choose how your project reads input: through actions only, through actions and the Player Input component, or directly from devices.
 
-There are other workflows which can suit more unusual situations, for example you can use the **PlayerInput component** together with actions and bindings which adds a further layer of abstraction, allowing you to connect actions to your event handlers without requiring any intermediate code, and easily handle multiplayer scenarios.
+Many projects use actions, which separate what the player does from the device controls they use. You can configure actions in the **Input Actions Editor** or [in code](configure-input-from-code.md). For simple projects or prototypes, you can skip actions and read device controls directly. Code examples in this documentation use different workflows, depending on the topic.
 
-You can choose to configure actions and bindings in the Editor UI, or you can set up everything through scripting. Or you can take a more direct approach by omitting the actions and bindings features altogether and instead use script to directly read the state of devices.
+| **Topic** | **Description** |
+| :--- | :--- |
+| **[Input System workflows comparison](workflows-comparison.md)** | Compare the actions, Player Input component, and direct device workflows to choose how your project reads input. |
+| **[Actions workflow](using-actions-workflow.md)** | Follow this workflow to configure actions in the Input Actions Editor and read their values in your scripts, for most games and apps. |
+| **[Actions and Player Input component workflow](using-playerinput-workflow.md)** | Follow this workflow to connect actions to methods on your GameObjects without code that finds the actions, for event-driven input and local multiplayer. |
+| **[Direct device workflow](using-direct-workflow.md)** | Follow this workflow to read device controls directly in your scripts, for prototypes and single-platform projects. |
 
-The descriptions below describe these main workflows and link to more detailed description of them.
+## Additional resources
 
-
-
-|Workflows | Description |
-|---|---|
-|[**Using Actions**](using-actions-workflow.md)|This is the **recommended** workflow for most situations. In this workflow, you use the [Actions Editor window](actions-editor.md) to configure sets of actions and bindings, then set up references and read the values for those actions in your code.|
-|[**Using Actions and the PlayerInput Component**](using-playerinput-workflow.md)|This workflow provides extra features that allow you to connect up **callbacks** directly from Actions to your own callback handler methods, removing the need to deal with Action references in your code. It also provides features that are useful in **local multiplayer** scenarios such as device assignment and split-screen functionality.|
-|[**Directly read device states**](using-direct-workflow.md)|This workflow is a simplified, script-only approach which bypasses the actions and bindings features entirely. Instead your script explicitly references specific device controls (such as "left gamepad stick") and reads the values directly. This is suitable for **fast prototyping**, or single fixed platform scenarios. It is a **less flexible** workflow because it bypasses some of the main input system features.|
-
-> [!NOTE]
-> Because the Input System has multiple workflows, the code samples used throughout this documentation also vary, often demonstrating techniques using various workflows. For example, some code samples may use Action references, and some may use the workflow of reading input directly from devices.
+- [Get started with the Input System](quick-start-guide.md)
+- [Concepts](understanding-input.md)
+- [Actions](Actions.md)

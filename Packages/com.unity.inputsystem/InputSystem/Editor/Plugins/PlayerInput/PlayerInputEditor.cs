@@ -97,11 +97,7 @@ namespace UnityEngine.InputSystem.Editor
 
             var assetChanged = CheckIfActionAssetChanged();
             // initialize the editor component if the asset has changed or if it has not been initialized yet
-#if UNITY_6000_4_OR_NEWER
             if (EditorGUI.EndChangeCheck() || !m_ActionAssetInitialized || assetChanged || m_ActionAssetEntityId == EntityId.None)
-#else
-            if (EditorGUI.EndChangeCheck() || !m_ActionAssetInitialized || assetChanged || m_ActionAssetInstanceID == 0)
-#endif
             {
                 InitializeEditorComponent(assetChanged);
                 actionsWereChanged = true;
@@ -184,7 +180,7 @@ namespace UnityEngine.InputSystem.Editor
             #if UNITY_INPUT_SYSTEM_ENABLE_UI
             // UI config section.
             if (m_UIPropertyText == null)
-                m_UIPropertyText = EditorGUIUtility.TrTextContent("UI Input Module", m_UIInputModuleProperty.GetTooltip());
+                m_UIPropertyText = L10n.TextContent("UI Input Module", m_UIInputModuleProperty.tooltip, null, null);
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_UIInputModuleProperty, m_UIPropertyText);
             if (EditorGUI.EndChangeCheck())
@@ -204,7 +200,7 @@ namespace UnityEngine.InputSystem.Editor
 
             // Camera section.
             if (m_CameraPropertyText == null)
-                m_CameraPropertyText = EditorGUIUtility.TrTextContent("Camera", m_CameraProperty.GetTooltip());
+                m_CameraPropertyText = L10n.TextContent("Camera", m_CameraProperty.tooltip, null, null);
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_CameraProperty, m_CameraPropertyText);
             if (EditorGUI.EndChangeCheck())
@@ -213,7 +209,9 @@ namespace UnityEngine.InputSystem.Editor
             // Notifications/event section.
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_NotificationBehaviorProperty, m_NotificationBehaviorText);
-            if (EditorGUI.EndChangeCheck() || actionsWereChanged || !m_NotificationBehaviorInitialized)
+            // Also compare against the last handled behavior to catch changes made outside this inspector (undo, scripts).
+            if (EditorGUI.EndChangeCheck() || actionsWereChanged || !m_NotificationBehaviorInitialized ||
+                m_NotificationBehavior != (PlayerNotifications)m_NotificationBehaviorProperty.intValue)
                 OnNotificationBehaviorChange();
             switch ((PlayerNotifications)m_NotificationBehaviorProperty.intValue)
             {
@@ -284,18 +282,10 @@ namespace UnityEngine.InputSystem.Editor
             if (obj == null)
                 return false;
 
-#if UNITY_6000_4_OR_NEWER
             EntityId assetEntityId = obj.GetEntityId();
             bool result = assetEntityId != m_ActionAssetEntityId && m_ActionAssetEntityId != EntityId.None;
             m_ActionAssetEntityId = assetEntityId;
             return result;
-#else
-            int assetInstanceID = obj.GetInstanceID();
-            // if the m_ActionAssetInstanceID is 0 the PlayerInputEditor has not been initialized yet, but the asset did not change
-            bool result = assetInstanceID != m_ActionAssetInstanceID && m_ActionAssetInstanceID != 0;
-            m_ActionAssetInstanceID = (int)assetInstanceID;
-            return result;
-#endif
         }
 
         private void DoHelpCreateAssetUI()
@@ -451,18 +441,18 @@ namespace UnityEngine.InputSystem.Editor
                     playerInput.m_DeviceRegainedEvent ??= new PlayerInput.DeviceRegainedEvent();
                     playerInput.m_ControlsChangedEvent ??= new PlayerInput.ControlsChangedEvent();
 
-                    if (areEventsDirty)
-                    {
-                        serializedObject.Update();
-
-                        // Force action refresh.
-                        m_ActionAssetInitialized = false;
-                        Refresh();
-                    }
+                    // The action event list is only kept up to date while the behavior is InvokeUnityEvents, so rebuild
+                    // it whenever we switch to it. Do it right away rather than deferring to the next repaint, so the
+                    // events show up in this same GUI pass.
+                    var enteringUnityEvents = !m_NotificationBehaviorInitialized ||
+                        m_NotificationBehavior != PlayerNotifications.InvokeUnityEvents;
+                    if (areEventsDirty || enteringUnityEvents)
+                        InitializeEditorComponent(false);
                     break;
                 }
             }
 
+            m_NotificationBehavior = notificationBehavior;
             m_NotificationBehaviorInitialized = true;
         }
 
@@ -561,7 +551,7 @@ namespace UnityEngine.InputSystem.Editor
                 {
                     m_InvalidDefaultControlSchemeName = selectedDefaultControlScheme;
                     m_SelectedDefaultControlScheme = 1;
-                    controlSchemesNames.Insert(0, $"{selectedDefaultControlScheme}{L10n.Tr("<Not Found>")}");
+                    controlSchemesNames.Insert(0, $"{selectedDefaultControlScheme}{L10n.Tr("<Not Found>", null)}");
                 }
             }
             else
@@ -570,7 +560,7 @@ namespace UnityEngine.InputSystem.Editor
             }
 
             m_ControlSchemeOptions = new GUIContent[controlSchemesNames.Count + 1];
-            m_ControlSchemeOptions[0] = new GUIContent(EditorGUIUtility.TrTextContent("<Any>"));
+            m_ControlSchemeOptions[0] = new GUIContent(L10n.TextContent("<Any>", null, null, null));
             for (var i = 0; i < controlSchemesNames.Count; ++i)
             {
                 m_ControlSchemeOptions[i + 1] = new GUIContent(controlSchemesNames[i]);
@@ -583,7 +573,7 @@ namespace UnityEngine.InputSystem.Editor
             m_SelectedDefaultActionMap = (asset.actionMaps.Count > 0 && m_SelectedDefaultActionMap == -1) ? 1 : 0;
             var actionMaps = asset.actionMaps;
             m_ActionMapOptions = new GUIContent[actionMaps.Count + 1];
-            m_ActionMapOptions[0] = new GUIContent(EditorGUIUtility.TrTextContent("<None>"));
+            m_ActionMapOptions[0] = new GUIContent(L10n.TextContent("<None>", null, null, null));
             ////TODO: sort alphabetically
             for (var i = 0; i < actionMaps.Count; ++i)
             {
@@ -604,29 +594,29 @@ namespace UnityEngine.InputSystem.Editor
         [SerializeField] private bool m_EventsGroupUnfolded;
         [SerializeField] private bool[] m_ActionMapEventsUnfolded;
 
-        [NonSerialized] private readonly GUIContent m_CreateActionsText = EditorGUIUtility.TrTextContent("Create Actions...");
-        [NonSerialized] private readonly GUIContent m_FixInputModuleText = EditorGUIUtility.TrTextContent("Fix UI Input Module");
-        [NonSerialized] private readonly GUIContent m_OpenSettingsText = EditorGUIUtility.TrTextContent("Open Input Settings");
-        [NonSerialized] private readonly GUIContent m_OpenDebuggerText = EditorGUIUtility.TrTextContent("Open Input Debugger");
+        [NonSerialized] private readonly GUIContent m_CreateActionsText = L10n.TextContent("Create Actions...", null, null, null);
+        [NonSerialized] private readonly GUIContent m_FixInputModuleText = L10n.TextContent("Fix UI Input Module", null, null, null);
+        [NonSerialized] private readonly GUIContent m_OpenSettingsText = L10n.TextContent("Open Input Settings", null, null, null);
+        [NonSerialized] private readonly GUIContent m_OpenDebuggerText = L10n.TextContent("Open Input Debugger", null, null, null);
         [NonSerialized] private readonly GUIContent m_EventsGroupText =
-            EditorGUIUtility.TrTextContent("Events", "UnityEvents triggered by the PlayerInput component");
+            L10n.TextContent("Events", "UnityEvents triggered by the PlayerInput component", null, null);
         [NonSerialized] private readonly GUIContent m_NotificationBehaviorText =
-            EditorGUIUtility.TrTextContent("Behavior",
-                "Determine how notifications should be sent when an input-related event associated with the player happens.");
+            L10n.TextContent("Behavior",
+                "Determine how notifications should be sent when an input-related event associated with the player happens.", null, null);
         [NonSerialized] private readonly GUIContent m_DefaultControlSchemeText =
-            EditorGUIUtility.TrTextContent("Default Scheme", "Which control scheme to try by default. If not set, PlayerInput "
+            L10n.TextContent("Default Scheme", "Which control scheme to try by default. If not set, PlayerInput "
                 + "will simply go through all control schemes in the action asset and try one after the other. If set, PlayerInput will try "
                 + "the given scheme first but if using that fails (e.g. when not required devices are missing) will fall back to trying the other "
-                + "control schemes in order.");
+                + "control schemes in order.", null, null);
         [NonSerialized] private readonly GUIContent m_DefaultActionMapText =
-            EditorGUIUtility.TrTextContent("Default Map", "Action map to enable by default. If not set, no actions will be enabled by default.");
+            L10n.TextContent("Default Map", "Action map to enable by default. If not set, no actions will be enabled by default.", null, null);
         [NonSerialized] private readonly GUIContent m_AutoSwitchText =
-            EditorGUIUtility.TrTextContent("Auto-Switch",
+            L10n.TextContent("Auto-Switch",
                 "By default, when there is only a single PlayerInput, the player "
                 + "is allowed to freely switch between control schemes simply by starting to use a different device. By toggling this property off, this "
                 + "behavior is disabled and even with a single player, the player will stay locked onto the explicitly selected control scheme. Note "
-                + "that you can still change control schemes explicitly through the PlayerInput API.\n\nWhen there are multiple PlayerInputs in the game, auto-switching is disabled automatically regardless of the value of this property.");
-        [NonSerialized] private readonly GUIContent m_DebugText = EditorGUIUtility.TrTextContent("Debug");
+                + "that you can still change control schemes explicitly through the PlayerInput API.\n\nWhen there are multiple PlayerInputs in the game, auto-switching is disabled automatically regardless of the value of this property.", null, null);
+        [NonSerialized] private readonly GUIContent m_DebugText = L10n.TextContent("Debug", null, null, null);
         [NonSerialized] private GUIContent m_UIPropertyText;
         [NonSerialized] private GUIContent m_CameraPropertyText;
         [NonSerialized] private GUIContent m_SendMessagesHelpText;
@@ -655,12 +645,9 @@ namespace UnityEngine.InputSystem.Editor
         [NonSerialized] private SerializedProperty m_ControlsChangedEventProperty;
 
         [NonSerialized] private bool m_NotificationBehaviorInitialized;
+        [NonSerialized] private PlayerNotifications m_NotificationBehavior;
         [NonSerialized] private bool m_ActionAssetInitialized;
-#if UNITY_6000_4_OR_NEWER
         [NonSerialized] private EntityId m_ActionAssetEntityId;
-#else
-        [NonSerialized] private int m_ActionAssetInstanceID;
-#endif
     }
 }
 #endif // UNITY_EDITOR

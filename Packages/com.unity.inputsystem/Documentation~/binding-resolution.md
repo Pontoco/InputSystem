@@ -4,40 +4,73 @@ uid: input-system-binding-resolution
 
 # Binding resolution
 
-Binding resolution refers to when the Input System looks up which actual controls on connected devices should be used by each action, based on their binding control paths.
+Understand how the Input System determines which controls on the connected devices each action uses.
 
-## Why bindings are resolved
+Understanding binding resolution helps you predict which controls drive an action as devices connect and disconnect, query those controls from code, and handle actions that the Input System cancels when it updates their controls.
 
-Each [simple binding](./binding-types.md) has a [control path](./control-paths.md), which determines which [control](controls.md) (or controls) should be associated with the action. For [composite bindings](./composite-bindings.md), each of the composites sub-bindings (or **parts**) has a control path.
+## Why the Input System resolves bindings
 
-Control paths are stored as a string that describes where to find the relevant control or controls for the binding. For example, a control path "`<Gamepad>/buttonEast`" refers to the right action button on any connected gamepad.
+A binding doesn't reference a control directly. Instead, it has a [control path](control-paths.md): a string that describes where to find the [control](controls.md) or controls that the action uses. For example, the control path `<Gamepad>/buttonEast` refers to the right action button on any connected gamepad. A [simple binding](introduction-to-bindings.md#simple-and-composite-bindings) has one control path, and each part of a [composite binding](composite-bindings.md) has its own.
 
-Because control paths can refer to specific devices, or more broadly to a device type, and can also contain wildcard characters, and there may be any combinations of input hardware connected, the Input System must **resolve** the bindings at runtime to work out which controls on connected devices are valid for each action. This occurs when the Input System accesses an action for the first time.
+A control path can refer to a specific device or to a device type, and can contain wildcard characters, so it can match different controls depending on which input hardware is connected. The Input System therefore resolves the bindings at runtime to determine which controls on the connected devices are valid for each action. Resolution happens the first time the action needs its controls, for example, when you enable the action or read its `controls` property.
 
 ## What happens during resolution
 
-During binding resolution, the action automatically calls [`InputSystem.FindControls<>()`](xref:UnityEngine.InputSystem.InputSystem) (filtering for devices assigned to the InputActionMap, if there are any) for the binding path of each of the Action's bindings. This creates a list of resolved Controls that are now bound to the Action.
+The Input System resolves all the bindings in an action map at once. For each binding, it does the following:
 
-Note that a single [binding control path](control-paths.md) can match multiple Controls. For example:
+1. Skips the binding if its control path is empty, or if a binding mask excludes it. For example, a binding mask can limit an action map to the bindings in one control scheme.
+1. Searches for controls that match the control path. If the action map or its asset has a device list, the Input System searches only those devices. Otherwise, it searches all connected devices with [`InputSystem.FindControls`](xref:UnityEngine.InputSystem.InputSystem.FindControls(System.String)).
+1. Adds the matching controls to the action, together with the binding's processors and interactions.
 
-* A device-specific path such as `<DualShockGamepad>/buttonEast` matches the "Circle" button on a [PlayStation controller](gamepads-p.md). If you have multiple PlayStation controllers connected, it resolves to the "Circle" button on each of these controllers.
+A composite binding has no control path of its own, so the Input System resolves each of its parts.
 
-* An abstract device path such as `<Gamepad>/buttonEast` matches the right action button on any connected gamepad. If you have a PlayStation controller and an [Xbox controller](gamepads-xbox.md) connected, it resolves to the "Circle" button on the PlayStation controller, and to the "B" button on the Xbox controller.
+## Which controls an action resolves to
 
-* A binding path can also contain wildcards, such as `<Gamepad>/button*`. This matches any control on any gamepad with a name starting with "button", which matches all the four action buttons on any connected gamepad. A different example: `*/{Submit}` matches any control tagged with the "Submit" [usage](control-usages.md) on any device.
+The controls an action resolves to depend on how many controls each control path matches, and on whether several bindings reference the same control.
 
-If there are multiple bindings on the same action that all reference the same control(s), the control will effectively feed into the action multiple times. This is to allow, for example, a single control to produce different input on the same action by virtue of being bound in a different fashion ([composites](./composite-bindings.md), [processors](./add-processors-bindings-actions.md), [interactions](Interactions.md), etc). However, regardless of how many times a control is bound on any given action, it will only appear once in the action's [array of `controls`](xref:UnityEngine.InputSystem.InputAction.controls).
+### Multiple controls from one control path
 
-To query the Controls that an Action resolves to, you can use [`InputAction.controls`](xref:UnityEngine.InputSystem.InputAction). You can also run this query if the Action is disabled.
+A single control path can match multiple controls. For example:
 
-To be notified when binding resolution happens, you can listen to [`InputSystem.onActionChange`](xref:UnityEngine.InputSystem.InputSystem.onActionChange) which triggers [`InputActionChange.BoundControlsAboutToChange`](xref:UnityEngine.InputSystem.InputActionChange.BoundControlsAboutToChange) before modifying Control lists and triggers [`InputActionChange.BoundControlsChanged`](xref:UnityEngine.InputSystem.InputActionChange.BoundControlsChanged) after having updated them.
+- A device-specific path such as `<DualShockGamepad>/buttonEast` matches the Circle button on a [PlayStation controller](gamepads-p.md). If you connect multiple PlayStation controllers, it resolves to the Circle button on each of them.
+- An abstract device path such as `<Gamepad>/buttonEast` matches the right action button on any connected gamepad. If you connect a PlayStation controller and an [Xbox controller](gamepads-xbox.md), it resolves to the Circle button on the PlayStation controller and the B button on the Xbox controller.
+- A path can contain wildcards. For example, `<Gamepad>/button*` matches every control on a gamepad whose name starts with `button`, which includes all four action buttons. `*/{Submit}` matches any control on any device that has the `Submit` [usage](control-usages.md).
+
+### The same control in multiple bindings
+
+If multiple bindings on the same action reference the same control, the control contributes input to the action once for each binding. This lets one control produce different input on the same action, for example, through composites, [processors](add-processors-bindings-actions.md), or [interactions](Interactions.md). However, the control appears only once in the action's [`controls`](xref:UnityEngine.InputSystem.InputAction.controls) array.
+
+## Get resolved controls in code
+
+To get the controls that an action resolves to, read `InputAction.controls`. If the bindings aren't resolved yet, reading the property resolves them, so this also works when the action is disabled.
+
+To find out when binding resolution happens, listen to [`InputSystem.onActionChange`](xref:UnityEngine.InputSystem.InputSystem.onActionChange). It reports [`InputActionChange.BoundControlsAboutToChange`](xref:UnityEngine.InputSystem.InputActionChange.BoundControlsAboutToChange) before the Input System changes the control lists, and [`InputActionChange.BoundControlsChanged`](xref:UnityEngine.InputSystem.InputActionChange.BoundControlsChanged) after it updates them.
 
 ## Binding resolution while actions are enabled
 
-In certain situations, the controls bound to an action have to be updated more than once. For example, if a new device is plugged in and becomes usable with an action, the action may now pick up input from additional controls. Also, if bindings are added, removed, or modified, control lists will need to be updated.
+The Input System resolves bindings again when the controls an action can use might change: when devices are added or removed, and when bindings or binding masks change. The effect on enabled actions depends on what changed.
 
-This updating of controls usually happens transparently in the background. However, when an action is [enabled](xref:UnityEngine.InputSystem.InputAction) and especially when it is [in progress](xref:UnityEngine.InputSystem.InputAction), there may be a noticeable effect on the Action.
+### Device changes
 
-Adding or removing a device &ndash; either [globally](xref:UnityEngine.InputSystem.InputSystem.devices) or to/from the [device list](xref:UnityEngine.InputSystem.InputActionAsset.devices) of an Action &ndash; will remain transparent __except__ if an Action is in progress and it is the device of its [active Control](xref:UnityEngine.InputSystem.InputAction.activeControl) that is being removed. In this case, the Action will automatically be [cancelled](xref:UnityEngine.InputSystem.InputAction.canceled).
+When a device is added or removed, either globally or from the device list of an action map or asset, the Input System updates the controls of the affected actions without disabling them:
 
-Modifying the [binding mask](xref:UnityEngine.InputSystem.InputActionAsset.bindingMask) or modifying any of the bindings (such as through [rebinding](./interactive-rebinding.md) or by adding or removing bindings) will, however, lead to all enabled actions being temporarily disabled and then re-enabled and resumed.
+- If you add a device that an action can use, the action picks up input from the device's matching controls. Actions in progress continue.
+- If you remove a device, actions in progress continue unless their [active control](xref:UnityEngine.InputSystem.InputAction.activeControl) is on that device. In that case, the Input System [cancels](xref:UnityEngine.InputSystem.InputAction.canceled) the action.
+
+If a device's usages or configuration change, the Input System re-resolves bindings in the same way as for a binding change.
+
+### Binding changes
+
+When you change bindings or a [binding mask](xref:UnityEngine.InputSystem.InputActionAsset.bindingMask), for example, through [rebinding](rebind-action-runtime.md) or by adding or deleting bindings, the Input System does the following for each enabled action map:
+
+1. Disables the actions in the map, which cancels any actions in progress.
+1. Resolves the bindings again.
+1. Re-enables the actions that were enabled. Actions that use [initial state checks](binding-initial-state-checks.md) respond immediately to controls that are already actuated.
+
+[Control scheme auto-switching](device-assignments.md#control-scheme-auto-switching) is a common cause of binding changes. When the scheme switches, `PlayerInput` pairs the devices for the new scheme and sets a binding mask for it, which cancels any actions in progress. Code that listens only for `performed` receives no event for the interrupted press. To handle the interruption, listen for `canceled`.
+
+## Additional resources
+
+- [Restrict binding resolution to a specific device](restrict-binding-resolution-to-device.md)
+- [Binding conflicts](binding-conflicts.md)
+- [Control schemes](control-schemes.md)

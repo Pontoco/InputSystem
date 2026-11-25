@@ -38,6 +38,12 @@ namespace UnityEngine.InputSystem.WebGL
             if (!string.IsNullOrEmpty(matchedLayout) && matchedLayout != "Gamepad")
                 return null;
 
+            // Some WebGL-interface devices (e.g. the sensors) report no capabilities JSON and cannot be
+            // turned into a generated joystick layout. Skip them rather than throwing from
+            // WebGLDeviceCapabilities.FromJson.
+            if (string.IsNullOrEmpty(description.capabilities))
+                return null;
+
             var deviceMatcher = InputDeviceMatcher.FromDeviceDescription(description);
 
             var layout = new WebGLLayoutBuilder {capabilities = WebGLDeviceCapabilities.FromJson(description.capabilities)};

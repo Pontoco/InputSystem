@@ -25,7 +25,7 @@ namespace UnityEngine.InputSystem.Editor
             UpdateProcessors(expectedControlLayout);
 
             m_OnChange = onChange;
-            m_GeneralFoldoutLabel = EditorGUIUtility.TrTextContent(label);
+            m_GeneralFoldoutLabel = L10n.TextContent(label, null, null, null);
         }
 
         protected void UpdateProcessors(string expectedControlLayout)
@@ -125,10 +125,10 @@ namespace UnityEngine.InputSystem.Editor
         private readonly GUIContent m_GeneralFoldoutLabel;
 
         ////TODO: tooltips
-        private static readonly GUIContent s_ProcessorsFoldoutLabel = EditorGUIUtility.TrTextContent("Processors");
-        public static readonly GUIContent s_ProcessorsAddButton = EditorGUIUtility.TrIconContent("Toolbar Plus More", "Add Processor");
-        private static readonly GUIContent s_InteractionsFoldoutLabel = EditorGUIUtility.TrTextContent("Interactions");
-        public static readonly GUIContent s_InteractionsAddButton = EditorGUIUtility.TrIconContent("Toolbar Plus More", "Add Interaction");
+        private static readonly GUIContent s_ProcessorsFoldoutLabel = L10n.TextContent("Processors", null, null, null);
+        public static readonly GUIContent s_ProcessorsAddButton = L10n.IconContent("Toolbar Plus More", "Add Processor", null);
+        private static readonly GUIContent s_InteractionsFoldoutLabel = L10n.TextContent("Interactions", null, null, null);
+        public static readonly GUIContent s_InteractionsAddButton = L10n.IconContent("Toolbar Plus More", "Add Interaction", null);
 
         public static FourCC k_InteractionsChanged => new FourCC("IACT");
         public static FourCC k_ProcessorsChanged => new FourCC("PROC");

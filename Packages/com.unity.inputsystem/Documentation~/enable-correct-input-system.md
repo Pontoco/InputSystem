@@ -8,15 +8,7 @@ When installing the new Input System, Unity prompts you to enable the new input 
 
 There are scripting symbols defined which allow you to use conditional compilation based on which system is enabled, as shown in the example below.
 
-```CSharp
-#if ENABLE_INPUT_SYSTEM
-    // New input system backends are enabled.
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-    // Old input backends are enabled.
-#endif
-```
+[!code-cs[scriptingSymbols](../DocCodeSamples.Tests/EnableCorrectInputSystem.cs#scriptingSymbols)]
 
 > [!NOTE]
 > It is possible to have both systems enabled at the same time, in which case both sets of code in the example above above will be active.

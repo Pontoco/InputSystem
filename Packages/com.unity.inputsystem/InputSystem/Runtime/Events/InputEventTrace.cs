@@ -243,19 +243,9 @@ namespace UnityEngine.InputSystem.LowLevel
             writer.Write((ulong)m_EventCount);
             writer.Write((ulong)m_EventSizeInBytes);
 
-            // Write events.
+            // Write events, independent of the in-memory header.
             foreach (var eventPtr in this)
-            {
-                ////TODO: find way to directly write a byte* buffer to the stream instead of copying to a temp byte[]
-
-                var sizeInBytes = eventPtr.sizeInBytes;
-                var buffer = new byte[sizeInBytes];
-                fixed(byte* bufferPtr = buffer)
-                {
-                    UnsafeUtility.MemCpy(bufferPtr, eventPtr.data, sizeInBytes);
-                    writer.Write(buffer);
-                }
-            }
+                InputEventEncoding.Write(writer, eventPtr.data);
 
             // Write devices.
             writer.Flush();
@@ -324,61 +314,47 @@ namespace UnityEngine.InputSystem.LowLevel
             // Read header.
             if (reader.ReadInt32() != kFileFormat)
                 throw new IOException($"Stream does not appear to be an InputEventTrace (no '{kFileFormat}' code)");
-            if (reader.ReadInt32() > kFileVersion)
+            var fileVersion = reader.ReadInt32();
+            if (fileVersion > kFileVersion)
                 throw new IOException($"Stream is an InputEventTrace but a newer version (expected version {kFileVersion} or below)");
             reader.ReadInt32(); // Flags; ignored for now.
             reader.ReadInt32(); // Platform; for now we're not doing anything with it.
             var eventCount = reader.ReadUInt64();
-            var totalEventSizeInBytes = reader.ReadUInt64();
+            var recordedEventSize = reader.ReadUInt64();
             var oldBuffer = m_EventBuffer;
 
-            if (eventCount > 0 && totalEventSizeInBytes > 0)
+            if (eventCount > 0)
             {
-                // Allocate buffer, if need be.
-                byte* buffer;
-                if (m_EventBuffer != null && m_EventBufferSize >= (long)totalEventSizeInBytes)
-                {
-                    // Existing buffer is large enough.
-                    buffer = m_EventBuffer;
-                }
-                else
-                {
-                    buffer = (byte*)UnsafeUtility.Malloc((long)totalEventSizeInBytes, InputEvent.kAlignment, Allocator.Persistent);
-                    m_EventBufferSize = (long)totalEventSizeInBytes;
-                }
+                // The writer's layout may be smaller than this build's, hence the buffer grows as events are decoded.
+                var capacity = InitialReadCapacity(stream, recordedEventSize);
+                var buffer = oldBuffer != null && m_EventBufferSize >= capacity
+                    ? oldBuffer
+                    : (byte*)UnsafeUtility.Malloc(capacity, InputEvent.kAlignment, Allocator.Persistent);
+                var bufferSize = buffer == oldBuffer ? m_EventBufferSize : capacity;
                 try
                 {
-                    // Read events.
-                    var tailPtr = buffer;
-                    var endPtr = tailPtr + totalEventSizeInBytes;
                     var totalEventSize = 0L;
                     for (var i = 0ul; i < eventCount; ++i)
                     {
-                        var eventType = reader.ReadInt32();
-                        var eventSizeInBytes = (uint)reader.ReadUInt16();
-                        var eventDeviceId = (uint)reader.ReadUInt16();
+                        var eventBytes = fileVersion >= 2 ? InputEventEncoding.Read(reader) : ReadEarlierLayoutEvent(reader);
+                        var alignedSize = eventBytes.Length.AlignToMultipleOf(InputEvent.kAlignment);
+                        if (totalEventSize + alignedSize > bufferSize)
+                        {
+                            var grownSize = Math.Max(bufferSize * 2, totalEventSize + alignedSize);
+                            var grownBuffer = (byte*)UnsafeUtility.Malloc(grownSize, InputEvent.kAlignment, Allocator.Persistent);
+                            UnsafeUtility.MemCpy(grownBuffer, buffer, totalEventSize);
+                            if (buffer != oldBuffer)
+                                UnsafeUtility.Free(buffer, Allocator.Persistent);
+                            buffer = grownBuffer;
+                            bufferSize = grownSize;
+                        }
 
-                        if (eventSizeInBytes > endPtr - tailPtr)
-                            break;
+                        fixed(byte* eventBytesPtr = eventBytes)
+                        {
+                            UnsafeUtility.MemCpy(buffer + totalEventSize, eventBytesPtr, eventBytes.Length);
+                        }
 
-                        *(int*)tailPtr = eventType;
-                        tailPtr += 4;
-                        *(ushort*)tailPtr = (ushort)eventSizeInBytes;
-                        tailPtr += 2;
-                        *(ushort*)tailPtr = (ushort)eventDeviceId;
-                        tailPtr += 2;
-
-                        ////TODO: find way to directly read from stream into a byte* pointer
-                        var remainingSize = (int)eventSizeInBytes - sizeof(int) - sizeof(short) - sizeof(short);
-                        var tempBuffer = reader.ReadBytes(remainingSize);
-                        fixed(byte* tempBufferPtr = tempBuffer)
-                        UnsafeUtility.MemCpy(tailPtr, tempBufferPtr, remainingSize);
-
-                        tailPtr += remainingSize.AlignToMultipleOf(InputEvent.kAlignment);
-                        totalEventSize += eventSizeInBytes.AlignToMultipleOf(InputEvent.kAlignment);
-
-                        if (tailPtr >= endPtr)
-                            break;
+                        totalEventSize += alignedSize;
                     }
 
                     // Read device infos.
@@ -398,8 +374,9 @@ namespace UnityEngine.InputSystem.LowLevel
 
                     // Install buffer.
                     m_EventBuffer = buffer;
+                    m_EventBufferSize = bufferSize;
                     m_EventBufferHead = m_EventBuffer;
-                    m_EventBufferTail = endPtr;
+                    m_EventBufferTail = m_EventBuffer + totalEventSize;
                     m_EventCount = (long)eventCount;
                     m_EventSizeInBytes = totalEventSize;
                     m_DeviceInfos = deviceInfos;
@@ -882,7 +859,8 @@ namespace UnityEngine.InputSystem.LowLevel
 
                 while (newHead < newTail)
                 {
-                    var numBytes = ((InputEvent*)newHead)->sizeInBytes;
+                    // Events are stored at their aligned size, see bytesNeeded.
+                    var numBytes = ((InputEvent*)newHead)->sizeInBytes.AlignToMultipleOf(InputEvent.kAlignment);
                     newHead += numBytes;
                     --m_EventCount;
                     m_EventSizeInBytes -= numBytes;
@@ -979,7 +957,38 @@ namespace UnityEngine.InputSystem.LowLevel
         }
 
         private static FourCC kFileFormat => new FourCC('I', 'E', 'V', 'T');
-        private static int kFileVersion = 1;
+
+        // The writer's total is exact when its layout matches this build's, and a stream that knows its length bounds it.
+        private static long InitialReadCapacity(Stream stream, ulong recordedEventSize)
+        {
+            var capacity = recordedEventSize > long.MaxValue ? long.MaxValue : (long)recordedEventSize;
+            if (stream.CanSeek)
+                capacity = Math.Min(capacity, stream.Length - stream.Position);
+            return Math.Max(capacity, InputEvent.kBaseEventSize);
+        }
+
+        // A version 1 trace stored each event as raw memory in the earlier in-memory layout.
+        private static byte[] ReadEarlierLayoutEvent(BinaryReader reader)
+        {
+            const int kTypeSizeAndDeviceBytes = 8;
+            var head = reader.ReadBytes(kTypeSizeAndDeviceBytes);
+            if (head.Length != kTypeSizeAndDeviceBytes)
+                throw new EndOfStreamException();
+
+            var sizeInBytes = BitConverter.ToUInt16(head, sizeof(int));
+            if (sizeInBytes < kTypeSizeAndDeviceBytes)
+                throw new IOException($"Event size {sizeInBytes} is smaller than its header");
+
+            var tail = reader.ReadBytes(sizeInBytes - kTypeSizeAndDeviceBytes);
+            if (tail.Length != sizeInBytes - kTypeSizeAndDeviceBytes)
+                throw new EndOfStreamException();
+
+            var earlierEvent = new byte[sizeInBytes];
+            Buffer.BlockCopy(head, 0, earlierEvent, 0, head.Length);
+            Buffer.BlockCopy(tail, 0, earlierEvent, head.Length, tail.Length);
+            return InputEventEncoding.FromEarlierLayout(earlierEvent);
+        }
+        private static int kFileVersion = 2;
 
         [Flags]
         private enum FileFlags

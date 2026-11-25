@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEngine.InputSystem.Editor.Lists;
 using UnityEngine.InputSystem.Layouts;
@@ -379,15 +378,15 @@ namespace UnityEngine.InputSystem.Editor
         private readonly InputControlPickerState m_ControlPickerState;
         private readonly InputControlPathEditor m_ControlPathEditor;
 
-        private static readonly GUIContent s_CompositeTypeLabel = EditorGUIUtility.TrTextContent("Composite Type",
-            "Type of composite. Allows changing the composite type retroactively. Doing so will modify the bindings that are part of the composite.");
-        private static readonly GUIContent s_UseInControlSchemesLAbel = EditorGUIUtility.TrTextContent("Use in control scheme",
+        private static readonly GUIContent s_CompositeTypeLabel = L10n.TextContent("Composite Type",
+            "Type of composite. Allows changing the composite type retroactively. Doing so will modify the bindings that are part of the composite.", null, null);
+        private static readonly GUIContent s_UseInControlSchemesLAbel = L10n.TextContent("Use in control scheme",
             "In which control schemes the binding is active. A binding can be used by arbitrary many control schemes. If a binding is not "
-            + "assigned to a specific control schemes, it is active in all of them.");
-        private static readonly GUIContent s_CompositePartAssignmentLabel = EditorGUIUtility.TrTextContent(
+            + "assigned to a specific control schemes, it is active in all of them.", null, null);
+        private static readonly GUIContent s_CompositePartAssignmentLabel = L10n.TextContent(
             "Composite Part",
             "The named part of the composite that the binding is assigned to. Multiple bindings may be assigned the same part. All controls from "
-            + "all bindings that are assigned the same part will collectively feed values into that part of the composite.");
+            + "all bindings that are assigned the same part will collectively feed values into that part of the composite.", null, null);
 
         private ReadOnlyArray<InputControlScheme> m_ControlSchemes;
         private readonly List<string> m_BindingGroups;

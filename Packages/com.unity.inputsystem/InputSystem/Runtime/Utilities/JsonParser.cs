@@ -141,6 +141,20 @@ namespace UnityEngine.InputSystem.Utilities
             return false;
         }
 
+        // Reads the current property as an integer without moving the parser.
+        internal bool TryReadCurrentPropertyAsInteger(out long value)
+        {
+            value = 0;
+            var savedPosition = m_Position;
+            m_DryRun = false;
+            var isNumber = ParseValue(out var propertyValue) &&
+                (propertyValue.type == JsonValueType.Integer || propertyValue.type == JsonValueType.Real);
+            m_Position = savedPosition;
+            if (isNumber)
+                value = propertyValue.ToInteger();
+            return isNumber;
+        }
+
         /// <summary>
         /// Return true if the current property has a value matching <paramref name="expectedValue"/>.
         /// </summary>
@@ -821,9 +835,12 @@ namespace UnityEngine.InputSystem.Utilities
                     switch (value.type)
                     {
                         case JsonValueType.String: return value.stringValue == str;
-                        case JsonValueType.Integer: return long.TryParse(str, out var si) && si == value.integerValue;
+                        // JSON numbers are always invariant-format ('.' decimal); parse the pattern with
+                        // InvariantCulture so device-capability matching works regardless of the machine's
+                        // current culture (e.g. de-DE, where "1.234" would otherwise parse as 1234).
+                        case JsonValueType.Integer: return long.TryParse(str, NumberStyles.Integer, CultureInfo.InvariantCulture, out var si) && si == value.integerValue;
                         case JsonValueType.Real:
-                            return double.TryParse(str, out var sf) && NumberHelpers.Approximately(sf, value.realValue);
+                            return double.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out var sf) && NumberHelpers.Approximately(sf, value.realValue);
                         case JsonValueType.Bool:
                             if (value.boolValue)
                                 return str == "True" || str == "true" || str == "1";
@@ -835,14 +852,14 @@ namespace UnityEngine.InputSystem.Utilities
                     if (value.type == JsonValueType.Real)
                         return NumberHelpers.Approximately(f, value.realValue);
                     if (value.type == JsonValueType.String)
-                        return float.TryParse(value.ToString(), out var otherF) && Mathf.Approximately(f, otherF);
+                        return float.TryParse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var otherF) && Mathf.Approximately(f, otherF);
                 }
                 if (obj is double d)
                 {
                     if (value.type == JsonValueType.Real)
                         return NumberHelpers.Approximately(d, value.realValue);
                     if (value.type == JsonValueType.String)
-                        return double.TryParse(value.ToString(), out var otherD) &&
+                        return double.TryParse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var otherD) &&
                             NumberHelpers.Approximately(d, otherD);
                 }
                 if (obj is int i)
@@ -850,14 +867,14 @@ namespace UnityEngine.InputSystem.Utilities
                     if (value.type == JsonValueType.Integer)
                         return i == value.integerValue;
                     if (value.type == JsonValueType.String)
-                        return int.TryParse(value.ToString(), out var otherI) && i == otherI;
+                        return int.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var otherI) && i == otherI;
                 }
                 if (obj is long l)
                 {
                     if (value.type == JsonValueType.Integer)
                         return l == value.integerValue;
                     if (value.type == JsonValueType.String)
-                        return long.TryParse(value.ToString(), out var otherL) && l == otherL;
+                        return long.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var otherL) && l == otherL;
                 }
                 if (obj is bool b)
                 {

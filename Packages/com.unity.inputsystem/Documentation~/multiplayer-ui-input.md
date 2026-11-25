@@ -12,6 +12,7 @@ The Input System uses a [Multiplayer Event System](xref:UnityEngine.InputSystem.
 | :--- | :--- |
 | **[Introduction to multiplayer UI input](introduction-multiplayer-ui-input.md)** | Learn how Multiplayer Event System scopes UI navigation to each player's controls on a shared screen. |
 | **[Configure multiplayer UI input](configure-multiplayer-ui-input.md)** | Replace the Event System, assign Player Root, and wire UI Input Module actions for each player. |
+| **[Multiplayer Event System component reference](multiplayer-event-system-component-input.md)** | Reference for the properties of the Multiplayer Event System component. |
 
 ## Additional resources
 

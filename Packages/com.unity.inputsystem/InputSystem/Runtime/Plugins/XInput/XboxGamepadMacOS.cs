@@ -1,4 +1,4 @@
-#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX || PACKAGE_DOCS_GENERATION
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR || PACKAGE_DOCS_GENERATION
 using System.Runtime.InteropServices;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.LowLevel;
@@ -430,4 +430,4 @@ namespace UnityEngine.InputSystem.XInput
     {
     }
 }
-#endif // UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+#endif // UNITY_STANDALONE_OSX || UNITY_EDITOR

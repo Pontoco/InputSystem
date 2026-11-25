@@ -45,6 +45,11 @@ namespace UnityEngine.InputSystem.Editor
             renameTextfield.RegisterCallback<FocusOutEvent>(e => { OnEditTextFinished(); IsFocused = false; });
             _ = new ContextualMenuManipulator(menuBuilder =>
             {
+                if (m_IsEditing)
+                {
+                    menuBuilder.StopPropagation();
+                    return;
+                }
                 OnContextualMenuPopulateEvent?.Invoke(menuBuilder);
             })
             { target = this };

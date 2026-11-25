@@ -1,5 +1,5 @@
 ---
-uid: input-system-on-screen
+uid: input-system-intro-on-screen
 ---
 # Introduction to on-screen controls
 
@@ -22,6 +22,12 @@ Each on-screen control uses a [control path](control-paths.md) to reference the 
 The collection of on-screen controls present in a Scene forms one or more [input devices](devices.md). The Input System creates one input Device for each distinct type of device the controls reference. For example, if one on-screen button references `<Gamepad>/buttonSouth` and another on-screen button references `<Keyboard>/a`, the Input System creates both a `Gamepad` and a `Keyboard`. This happens automatically when the components are enabled. When disabled, the Input System automatically removes the devices again.
 
 To query the control (and, implicitly, the device) that an on-screen control feeds into, you can use the [`OnScreenControl.control`](xref:UnityEngine.InputSystem.OnScreen.OnScreenControl) property.
+
+## Add on-screen controls to your project
+
+On-screen controls are components that you add to UI GameObjects, such as a **Button** or an **Image**, on a **Canvas**. They respond to pointer events from the Unity UI system, so your scene also needs an **EventSystem** with an [Input System UI Input Module](introduction-ui-input-module.md).
+
+You don't need to query an on-screen control or connect it to your actions. It reports input as the control in its **Control Path**, so any action bound to that control responds to it. For example, an on-screen stick with the control path `<Gamepad>/leftStick` drives the same actions as the left stick of a real gamepad, such as the **Move** action in the default project-wide actions.
 
 > [!NOTE]
 > This design allows you to use on-screen controls to create input for arbitrary input devices, in addition to joysticks and gamepads.

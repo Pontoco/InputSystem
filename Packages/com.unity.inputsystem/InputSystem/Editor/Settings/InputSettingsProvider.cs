@@ -22,6 +22,8 @@ namespace UnityEngine.InputSystem.Editor
 
         public const string kSettingsPath = InputSettingsPath.kSettingsRootPath + "/Settings";
 
+        public const string kUpdateModeDocsUrl = InputSystem.kDocUrl + "/manual/update-mode.html";
+
         private static readonly string[] kInputSettingsKeywords =
         {
             "Input", "Action", "Controls", "Gamepad", "Keyboard", "Mouse", "Touch", "Shortcut", "Priority", "Complexity", "Consumption"
@@ -110,113 +112,131 @@ namespace UnityEngine.InputSystem.Editor
 
                 Debug.Assert(m_Settings != null);
 
-                EditorGUI.BeginChangeCheck();
-
-                EditorGUILayout.PropertyField(m_UpdateMode, m_UpdateModeContent);
-                if (InputSystem.settings?.updateMode == InputSettings.UpdateMode.ProcessEventsManually)
-                    CustomUpdateModeHelpBox();
-
-                var runInBackground = Application.runInBackground;
-                using (new EditorGUI.DisabledScope(!runInBackground))
-                    EditorGUILayout.PropertyField(m_BackgroundBehavior, m_BackgroundBehaviorContent);
-                if (!runInBackground)
-                    EditorGUILayout.HelpBox("Focus change behavior can only be changed if 'Run In Background' is enabled in Player Settings.", MessageType.Info);
-
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
-                EditorGUILayout.PropertyField(m_ScrollDeltaBehavior, m_ScrollDeltaBehaviorContent);
-#endif
-
-                EditorGUILayout.Space();
-                EditorGUILayout.PropertyField(m_CompensateForScreenOrientation, m_CompensateForScreenOrientationContent);
-
-                // NOTE: We do NOT make showing this one conditional on whether runInBackground is actually set in the
-                //       player settings as regardless of whether it's on or not, Unity will force it on in standalone
-                //       development players.
-
-                EditorGUILayout.Space();
-                EditorGUILayout.Separator();
-                EditorGUILayout.Space();
-
-                EditorGUILayout.PropertyField(m_DefaultDeadzoneMin, m_DefaultDeadzoneMinContent);
-                EditorGUILayout.PropertyField(m_DefaultDeadzoneMax, m_DefaultDeadzoneMaxContent);
-                EditorGUILayout.PropertyField(m_DefaultButtonPressPoint, m_DefaultButtonPressPointContent);
-                EditorGUILayout.PropertyField(m_ButtonReleaseThreshold, m_ButtonReleaseThresholdContent);
-                EditorGUILayout.PropertyField(m_DefaultTapTime, m_DefaultTapTimeContent);
-                EditorGUILayout.PropertyField(m_DefaultSlowTapTime, m_DefaultSlowTapTimeContent);
-                EditorGUILayout.PropertyField(m_DefaultHoldTime, m_DefaultHoldTimeContent);
-                EditorGUILayout.PropertyField(m_TapRadius, m_TapRadiusContent);
-                EditorGUILayout.PropertyField(m_MultiTapDelayTime, m_MultiTapDelayTimeContent);
-
-                EditorGUILayout.Space();
-                EditorGUILayout.Separator();
-                EditorGUILayout.Space();
-
-                EditorGUILayout.HelpBox("Leave 'Supported Devices' empty if you want the input system to support all input devices it can recognize. If, however, "
-                    + "you are only interested in a certain set of devices, adding them here will narrow the scope of what's presented in the editor "
-                    + "and avoid picking up input from devices not relevant to the project. When you add devices here, any device that will not be classified "
-                    + "as supported will appear under 'Unsupported Devices' in the input debugger.", MessageType.None);
-
-                using (new EditorGUILayout.HorizontalScope())
+                var previousLabelWidth = EditorGUIUtility.labelWidth;
+                EditorGUIUtility.labelWidth = GetSettingsLabelWidth();
+                try
                 {
-                    GUILayout.Space(3f);
-                    using (new EditorGUILayout.VerticalScope())
-                        m_SupportedDevices.DoLayoutList();
-                    GUILayout.Space(3f);
+                    EditorGUI.BeginChangeCheck();
+
+                    EditorGUILayout.PropertyField(m_UpdateMode, m_UpdateModeContent);
+                    if (InputSystem.settings?.updateMode == InputSettings.UpdateMode.ProcessEventsManually)
+                        CustomUpdateModeHelpBox();
+
+                    var runInBackground = Application.runInBackground;
+                    using (new EditorGUI.DisabledScope(!runInBackground))
+                        EditorGUILayout.PropertyField(m_BackgroundBehavior, m_BackgroundBehaviorContent);
+                    if (!runInBackground)
+                        EditorGUILayout.HelpBox("Focus change behavior can only be changed if 'Run In Background' is enabled in Player Settings.", MessageType.Info);
+
+                    EditorGUILayout.PropertyField(m_ScrollDeltaBehavior, m_ScrollDeltaBehaviorContent);
+
+                    EditorGUILayout.Space();
+                    EditorGUILayout.PropertyField(m_CompensateForScreenOrientation, m_CompensateForScreenOrientationContent);
+                    EditorGUILayout.PropertyField(m_LocationAccuracy, m_LocationAccuracyContent);
+                    EditorGUILayout.PropertyField(m_LocationDistanceThreshold, m_LocationDistanceThresholdContent);
+
+                    // NOTE: We do NOT make showing this one conditional on whether runInBackground is actually set in the
+                    //       player settings as regardless of whether it's on or not, Unity will force it on in standalone
+                    //       development players.
+
+                    EditorGUILayout.Space();
+                    EditorGUILayout.Separator();
+                    EditorGUILayout.Space();
+
+                    EditorGUILayout.PropertyField(m_DefaultDeadzoneMin, m_DefaultDeadzoneMinContent);
+                    EditorGUILayout.PropertyField(m_DefaultDeadzoneMax, m_DefaultDeadzoneMaxContent);
+                    EditorGUILayout.PropertyField(m_DefaultButtonPressPoint, m_DefaultButtonPressPointContent);
+                    EditorGUILayout.PropertyField(m_ButtonReleaseThreshold, m_ButtonReleaseThresholdContent);
+                    EditorGUILayout.PropertyField(m_DefaultTapTime, m_DefaultTapTimeContent);
+                    EditorGUILayout.PropertyField(m_DefaultSlowTapTime, m_DefaultSlowTapTimeContent);
+                    EditorGUILayout.PropertyField(m_DefaultHoldTime, m_DefaultHoldTimeContent);
+                    EditorGUILayout.PropertyField(m_TapRadius, m_TapRadiusContent);
+                    EditorGUILayout.PropertyField(m_MultiTapDelayTime, m_MultiTapDelayTimeContent);
+
+                    EditorGUILayout.Space();
+                    EditorGUILayout.Separator();
+                    EditorGUILayout.Space();
+
+                    EditorGUILayout.HelpBox("Leave 'Supported Devices' empty if you want the input system to support all input devices it can recognize. If, however, "
+                        + "you are only interested in a certain set of devices, adding them here will narrow the scope of what's presented in the editor "
+                        + "and avoid picking up input from devices not relevant to the project. When you add devices here, any device that will not be classified "
+                        + "as supported will appear under 'Unsupported Devices' in the input debugger.", MessageType.None);
+
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.Space(3f);
+                        using (new EditorGUILayout.VerticalScope())
+                            m_SupportedDevices.DoLayoutList();
+                        GUILayout.Space(3f);
+                    }
+
+                    EditorGUILayout.LabelField("iOS", EditorStyles.boldLabel);
+                    EditorGUILayout.Space();
+                    m_iOSProvider.OnGUI();
+
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Editor", EditorStyles.boldLabel);
+                    EditorGUILayout.Space();
+                    EditorGUILayout.PropertyField(m_EditorInputBehaviorInPlayMode, m_EditorInputBehaviorInPlayModeContent);
+
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Improved Shortcut Support", EditorStyles.boldLabel);
+                    EditorGUILayout.Space();
+                    EditorGUILayout.PropertyField(m_ShortcutKeysConsumeInputs, m_ShortcutKeysConsumeInputsContent);
+                    EditorGUILayout.PropertyField(m_ShortcutKeysUseActionPriority, m_ShortcutKeysUseActionPriorityContent);
+                    if (m_ShortcutKeysUseActionPriority.boolValue && m_ShortcutKeysConsumeInputs.boolValue)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Action priority shortcut resolution is enabled and takes precedence. Complexity-based consumption is also toggled on but will not be used until action priority is turned off.",
+                            MessageType.Info);
+                    }
+                    else if (m_ShortcutKeysUseActionPriority.boolValue)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "When several enabled actions are bound to the same control, the one with the highest Priority is evaluated first and consumes the input, so lower-priority actions don't also trigger from that event. "
+                            + "Set each action's Priority in the Input Actions editor. Priority values stay saved on the asset even when Action Priority Shortcut Resolution is turned off.",
+                            MessageType.None);
+                    }
+                    else if (m_ShortcutKeysConsumeInputs.boolValue)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Overlapping shortcuts are resolved by composite complexity: an action whose composite has more parts (e.g. Ctrl+Shift+S) wins over one with fewer parts — or a plain binding — on the same control, and consumes the input so the simpler action doesn't also fire. "
+                            + "Two composites of equal complexity have no guaranteed order between them. "
+                            + "Resolution applies across action maps within the same asset (for example UI navigation vs. gameplay on the same keys), but never across separate action assets. "
+                            + "Only enabled actions consume input, so disable maps or actions you don't need in the current context to avoid unexpected behaviour.",
+                            MessageType.None);
+                    }
+
+                    if (EditorGUI.EndChangeCheck())
+                        Apply();
                 }
-
-                EditorGUILayout.LabelField("iOS", EditorStyles.boldLabel);
-                EditorGUILayout.Space();
-                m_iOSProvider.OnGUI();
-
-                EditorGUILayout.Space();
-                EditorGUILayout.LabelField("Editor", EditorStyles.boldLabel);
-                EditorGUILayout.Space();
-                EditorGUILayout.PropertyField(m_EditorInputBehaviorInPlayMode, m_EditorInputBehaviorInPlayModeContent);
-
-                EditorGUILayout.Space();
-                EditorGUILayout.LabelField("Improved Shortcut Support", EditorStyles.boldLabel);
-                EditorGUILayout.Space();
-                EditorGUILayout.PropertyField(m_ShortcutKeysConsumeInputs, m_ShortcutKeysConsumeInputsContent);
-                EditorGUILayout.PropertyField(m_ShortcutKeysUseActionPriority, m_ShortcutKeysUseActionPriorityContent);
-                if (m_ShortcutKeysUseActionPriority.boolValue && m_ShortcutKeysConsumeInputs.boolValue)
+                finally
                 {
-                    EditorGUILayout.HelpBox(
-                        "Action priority shortcut resolution is enabled and takes precedence. Complexity-based consumption is also toggled on but will not be used until action priority is turned off.",
-                        MessageType.Info);
+                    EditorGUIUtility.labelWidth = previousLabelWidth;
                 }
-                else if (m_ShortcutKeysUseActionPriority.boolValue)
-                {
-                    EditorGUILayout.HelpBox(
-                        "When several enabled actions are bound to the same control, the one with the highest Priority is evaluated first and consumes the input, so lower-priority actions don't also trigger from that event. "
-                        + "Set each action's Priority in the Input Actions editor. Priority values stay saved on the asset even when Action Priority Shortcut Resolution is turned off.",
-                        MessageType.None);
-                }
-                else if (m_ShortcutKeysConsumeInputs.boolValue)
-                {
-                    EditorGUILayout.HelpBox(
-                        "Overlapping shortcuts are resolved by composite complexity: an action whose composite has more parts (e.g. Ctrl+Shift+S) wins over one with fewer parts — or a plain binding — on the same control, and consumes the input so the simpler action doesn't also fire. "
-                        + "Two composites of equal complexity have no guaranteed order between them. "
-                        + "Resolution applies across action maps within the same asset (for example UI navigation vs. gameplay on the same keys), but never across separate action assets. "
-                        + "Only enabled actions consume input, so disable maps or actions you don't need in the current context to avoid unexpected behaviour.",
-                        MessageType.None);
-                }
-
-                if (EditorGUI.EndChangeCheck())
-                    Apply();
             }
+        }
+
+        // This page isn't routed through SettingsWindow.GUIScope, so EditorGUIUtility.labelWidth
+        // defaults to a flat 150px regardless of window width. Widen it enough to fit the longest
+        // label on the page ("Location Distance Threshold") so no row's label clips and every
+        // row's value field still lines up, since labelWidth applies uniformly to all of them.
+        internal float GetSettingsLabelWidth()
+        {
+            InitializeWithCurrentSettingsIfNecessary();
+            return Mathf.Max(EditorGUIUtility.labelWidth, EditorStyles.label.CalcSize(m_LocationDistanceThresholdContent).x);
         }
 
         private void CustomUpdateModeHelpBox()
         {
             var message =
                 "This is not recommended, the default update mode  is dynamic update and should only be changed for compelling reasons.\nPlease refer to the documentation.";
-            Uri link = new Uri(InputSystem.kDocUrl + "/manual/Settings.html#update-mode");
             GUILayout.BeginHorizontal(EditorStyles.helpBox);
             GUILayout.Label(EditorGUIUtility.IconContent("console.warnicon"), GUILayout.ExpandWidth(false));
             GUILayout.BeginVertical();
             GUILayout.Label(message, EditorStyles.label);
             if (GUILayout.Button("Read more", EditorStyles.linkLabel))
-                System.Diagnostics.Process.Start(link.AbsoluteUri);
+                Application.OpenURL(kUpdateModeDocsUrl);
             EditorGUIUtility.AddCursorRect(GUILayoutUtility.GetLastRect(), MouseCursor.Link);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
@@ -308,6 +328,8 @@ namespace UnityEngine.InputSystem.Editor
             m_UpdateMode = m_SettingsObject.FindProperty("m_UpdateMode");
             m_ScrollDeltaBehavior = m_SettingsObject.FindProperty("m_ScrollDeltaBehavior");
             m_CompensateForScreenOrientation = m_SettingsObject.FindProperty("m_CompensateForScreenOrientation");
+            m_LocationAccuracy = m_SettingsObject.FindProperty("m_LocationAccuracy");
+            m_LocationDistanceThreshold = m_SettingsObject.FindProperty("m_LocationDistanceThreshold");
             m_BackgroundBehavior = m_SettingsObject.FindProperty("m_BackgroundBehavior");
             m_EditorInputBehaviorInPlayMode = m_SettingsObject.FindProperty("m_EditorInputBehaviorInPlayMode");
             m_DefaultDeadzoneMin = m_SettingsObject.FindProperty("m_DefaultDeadzoneMin");
@@ -323,10 +345,10 @@ namespace UnityEngine.InputSystem.Editor
             m_ShortcutKeysUseActionPriority = m_SettingsObject.FindProperty("m_ShortcutKeysUseActionPriority");
 
             m_UpdateModeContent = new GUIContent("Update Mode", "When should the Input System be updated?");
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
             m_ScrollDeltaBehaviorContent = new GUIContent("Scroll Delta Behavior", "Controls whether the value returned by the Scroll Wheel Delta is normalized (to be uniform across all platforms), or returns the non-normalized platform-specific range which can vary between platforms.");
-#endif
             m_CompensateForScreenOrientationContent = new GUIContent("Compensate Orientation", "Whether sensor input on mobile devices should be transformed to be relative to the current device orientation.");
+            m_LocationAccuracyContent = new GUIContent("Location Accuracy", "Default desired accuracy of LocationSensor updates, in meters. The accuracy achieved is hardware and platform-dependent, and a finer accuracy can increase power use.");
+            m_LocationDistanceThresholdContent = new GUIContent("Location Distance Threshold", "Default minimum distance, in meters, the device must move before LocationSensor reports an update. A larger threshold reports updates less often, which can lower power use.");
             m_BackgroundBehaviorContent = new GUIContent("Background Behavior", "If runInBackground is true (and in standalone *development* players and the editor), "
                 + "determines what happens to InputDevices and events when the application moves in and out of running in the foreground.\n\n"
                 + "'Reset And Disable Non-Background Devices' soft-resets and disables devices that cannot run in the background while the application does not have focus. Devices "
@@ -452,6 +474,8 @@ namespace UnityEngine.InputSystem.Editor
         [NonSerialized] private SerializedProperty m_UpdateMode;
         [NonSerialized] private SerializedProperty m_ScrollDeltaBehavior;
         [NonSerialized] private SerializedProperty m_CompensateForScreenOrientation;
+        [NonSerialized] private SerializedProperty m_LocationAccuracy;
+        [NonSerialized] private SerializedProperty m_LocationDistanceThreshold;
         [NonSerialized] private SerializedProperty m_BackgroundBehavior;
         [NonSerialized] private SerializedProperty m_EditorInputBehaviorInPlayMode;
         [NonSerialized] private SerializedProperty m_DefaultDeadzoneMin;
@@ -471,14 +495,14 @@ namespace UnityEngine.InputSystem.Editor
         [NonSerialized] private GUIContent[] m_AvailableSettingsAssetsOptions;
         [NonSerialized] private int m_CurrentSelectedInputSettingsAsset;
 
-        [NonSerialized] private GUIContent m_SupportedDevicesText = EditorGUIUtility.TrTextContent("Supported Devices");
+        [NonSerialized] private GUIContent m_SupportedDevicesText = L10n.TextContent("Supported Devices", null, null, null);
         [NonSerialized] private GUIStyle m_NewAssetButtonStyle;
 
         private GUIContent m_UpdateModeContent;
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
         private GUIContent m_ScrollDeltaBehaviorContent;
-#endif
         private GUIContent m_CompensateForScreenOrientationContent;
+        private GUIContent m_LocationAccuracyContent;
+        private GUIContent m_LocationDistanceThresholdContent;
         private GUIContent m_BackgroundBehaviorContent;
         private GUIContent m_EditorInputBehaviorInPlayModeContent;
         private GUIContent m_DefaultDeadzoneMinContent;

@@ -20,7 +20,7 @@ Choose a supported UI stack and UI Input Module, configure the built-in UI actio
 
 ## Additional resources
 
-- [Actions](actions.md)
+- [Actions](Actions.md)
 - [About project-wide actions](about-project-wide-actions.md)
 - [Use the Player Input component with UI](use-player-input-component-ui.md)
 - [The Player Input component](player-input-component.md)

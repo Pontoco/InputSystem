@@ -16,7 +16,7 @@ The Input System offers the following ways to set up input callbacks:
 - The global [On Action Change callback](#global-input-callback).
 
 
-You can also use [`InputActionTrace`](trace-actions.md) to record all changes happening on actions, which is useful for [debugging](debugging.md).
+You can also use [`InputActionTrace`](trace-actions.md) to record all changes happening on actions, which is useful for [debugging](Debugging.md).
 
 ## The Player Input component
 
@@ -39,13 +39,7 @@ You can read the current phase of an action using [`InputAction.phase`](xref:Uni
 
 The `Started`, `Performed`, and `Canceled` phases each have a callback associated with them:
 
-```CSharp
-jumpAction = InputSystem.actions.FindAction("Jump");
-
-jumpAction.started += context => /* Action was started */;
-jumpAction.performed += context => /* Action was performed */;
-jumpAction.canceled += context => /* Action was canceled */;
-```
+[!code-cs[actionCallbacks](../DocCodeSamples.Tests/SetCallbacksOnActions.cs#actionCallbacks)]
 
 Each callback receives an [`InputAction.CallbackContext`](xref:UnityEngine.InputSystem.InputAction.CallbackContext) structure, which holds context information that you can use to query the current state of the Action and to read out values from Controls that triggered the Action ([`InputAction.CallbackContext.ReadValue`](xref:UnityEngine.InputSystem.InputAction.CallbackContext)).
 
@@ -53,17 +47,23 @@ The contents of the callback context structure are only valid during the callbac
 
 When and how the callbacks are triggered depends on the [interactions](Interactions.md) present on the respective bindings. If the bindings have no interactions that apply to them, the [default interaction](default-interactions.md) applies.
 
+### Subscribe to callbacks in a script
+
+Subscribe to an action's callbacks in your script's `OnEnable` method, and unsubscribe in `OnDisable`, so that the action doesn't call your script while it's disabled. To unsubscribe, use a named method rather than a lambda expression. The following example responds each time the **Jump** action is performed:
+
+[!code-cs[subscribeInScript](../DocCodeSamples.Tests/SetCallbacksInScript.cs)]
+
+### Respond to every change in a frame
+
+The Input System calls an action's callbacks each time it processes an input event that changes the action. If several events arrive in the same frame, a callback such as `performed` can run more than once in that frame. For example, at a low frame rate, two quick button presses can perform an action twice before the next `Update`.
+
+[Polling](polling-actions.md) doesn't show this. Methods such as [`WasPerformedThisFrame`](xref:UnityEngine.InputSystem.InputAction) return `true` for the rest of the frame, however many times the action was performed in it. If you need to respond to each change separately, use callbacks.
+
 ## Action map callbacks
 
 Instead of listening to individual actions, you can listen to an entire action map for state changes on any action it contains.
 
-```CSharp
-playerActionMap = InputSystem.actions.FindActionMap("Player");
-
-
-playerActionMap.actionTriggered +=
-    context => { ... };
-```
+[!code-cs[actionMapCallback](../DocCodeSamples.Tests/SetCallbacksOnActions.cs#actionMapCallback)]
 
 The argument received is the same `InputAction.CallbackContext` structure that you receive through the [`started`, `performed`, and `canceled` callbacks](#action-callbacks).
 
@@ -74,19 +74,4 @@ The argument received is the same `InputAction.CallbackContext` structure that y
 
 Similar to `InputSystem.onDeviceChange`, your app can listen for any action-related change globally.
 
-```CSharp
-InputSystem.onActionChange +=
-    (obj, change) =>
-    {
-        // obj can be either an InputAction or an InputActionMap
-        // depending on the specific change.
-        switch (change)
-        {
-            case InputActionChange.ActionStarted:
-            case InputActionChange.ActionPerformed:
-            case InputActionChange.ActionCanceled:
-                Debug.Log($"{((InputAction)obj).name} {change}");
-                break;
-        }
-    }
-```
+[!code-cs[globalCallback](../DocCodeSamples.Tests/SetCallbacksOnActions.cs#globalCallback)]

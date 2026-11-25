@@ -8,6 +8,8 @@ In the Input System, a **gamepad** is a controller that matches the [`Gamepad`](
 
 A gamepad can expose extra controls (for example a gyroscope). Every recognized gamepad still implements at least the controls defined on the [`Gamepad`](xref:UnityEngine.InputSystem.Gamepad) type.
 
+For information about reading a gamepad's motion sensors, refer to [Query sensors in code](query-sensors.md#read-the-sensors-of-a-gamepad).
+
 The Input System also provides device-specific APIs for:
 
 * PlayStation DualShock and DualSense hardware in the [`DualShock`](xref:UnityEngine.InputSystem.DualShock) namespace.

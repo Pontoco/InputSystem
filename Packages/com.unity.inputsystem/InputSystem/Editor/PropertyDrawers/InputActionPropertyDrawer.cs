@@ -184,8 +184,8 @@ namespace UnityEngine.InputSystem.Editor
 
         static class Contents
         {
-            static readonly GUIContent s_UseReference = EditorGUIUtility.TrTextContent("Use Reference");
-            static readonly GUIContent s_UseAction = EditorGUIUtility.TrTextContent("Use Action");
+            static readonly GUIContent s_UseReference = L10n.TextContent("Use Reference", null, null, null);
+            static readonly GUIContent s_UseAction = L10n.TextContent("Use Action", null, null, null);
             public static readonly GUIContent[] compactPopupOptions = { s_UseReference, s_UseAction };
         }
 

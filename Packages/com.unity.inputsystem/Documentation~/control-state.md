@@ -16,14 +16,12 @@ Each control is connected to a block of memory that is considered the control's 
 
 The Input System stores the state of controls in unmanaged memory that it handles internally. All Devices added to the system share one block of unmanaged memory that contains the state of all the controls on the Devices.
 
-A control's state might not be stored in the natural format for that control. For example, the system often represents buttons as bitfields, and axis controls as 8-bit or 16-bit integer values. This format is determined by the combination of platform, hardware, and drivers. Each control knows the format of its storage and how to translate the values as needed. The Input System uses [layouts](layouts.md) to understand this representation.
+A control's state might not be stored in the natural format for that control. For example, the system often represents buttons as bitfields, and axis controls as 8-bit or 16-bit integer values. This format is determined by the combination of platform, hardware, and drivers. Each control knows the format of its storage and how to translate the values as needed. The Input System uses [layouts](Layouts.md) to understand this representation.
 
 You can access the current state of a control through its [`ReadValue`](xref:UnityEngine.InputSystem.InputControl`1) method.
 
-```CSharp
-Gamepad.current.leftStick.x.ReadValue();
-```
+[!code-cs[readValue](../DocCodeSamples.Tests/ControlState.cs#readValue)]
 
 Each type of control has a specific type of values that it returns, regardless of how many different types of formats it supports for its state. You can access this value type through the [`InputControl.valueType`](xref:UnityEngine.InputSystem.InputControl) property.
 
-Reading a value from a control might apply one or more value Processors. Refer to [Processors](processors.md) for more information.
+Reading a value from a control might apply one or more value Processors. Refer to [Processors](Processors.md) for more information.

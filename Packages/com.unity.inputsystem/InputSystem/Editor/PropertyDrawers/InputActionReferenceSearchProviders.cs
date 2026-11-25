@@ -88,11 +88,7 @@ namespace UnityEngine.InputSystem.Editor
                 string itemId;
 
                 // 6.4 deprecated instance ids in favour of entity ids
-                #if UNITY_6000_4_OR_NEWER
                 itemId = asset.GetEntityId().ToString();
-                #else
-                itemId = asset.GetInstanceID().ToString();
-                #endif
 
                 yield return provider.CreateItem(context, itemId, label, createItemFetchDescription(asset),
                     null, asset);

@@ -20,6 +20,6 @@ Learn how to investigate and troubleshoot the Input System when something isn't 
 ## Additional resources
 
 - [See and record input event flow](see-record-input-event-flow.md)
-- [Testing](testing.md)
+- [Testing](Testing.md)
 - [Binding resolution](binding-resolution.md)
 - [Debug Player Input Component](debug-player-input-component.md)

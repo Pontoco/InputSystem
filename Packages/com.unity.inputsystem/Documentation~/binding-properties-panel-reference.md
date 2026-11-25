@@ -4,7 +4,7 @@ uid: input-system-binding-properties-panel
 
 # Binding Properties panel reference
 
-Use the Binding Properties panel to configure [bindings](bindings.md) and [composite bindings](composite-bindings.md), and their associated [interactions](Interactions.md) and [processors](processors.md).
+Use the Binding Properties panel to configure [bindings](bindings.md) and [composite bindings](composite-bindings.md), and their associated [interactions](Interactions.md) and [processors](Processors.md).
 
 
 The Binding Properties panel changes depending on whether you are configuring a single [binding](bindings.md) or a [composite binding](composite-bindings.md).
@@ -55,7 +55,7 @@ When **Composite Type** is set to **One Modifier**, **Two Modifiers**, **Button 
 |Property|Description|
 |-|-|
 |**Override Modifiers Need To Be Pressed First**| **Note**: This property is obsolete. Use the **Modifiers Order** property instead.<br/><br/>Override the Input Consumption setting, so that the composite binding still triggers if the modifiers are pressed after the button. |
-|**Modifiers order**| Define the order in which buttons and modifiers must be pressed in order to trigger the composite binding. <br/>- **Default**: Apply the Input Consumption setting.  <br/>- **Ordered**: Only trigger the binding if the modifiers are in a pressed state before the button enters a pressed state.   <br/>- **Unordered**: Allow the binding to trigger regardless of the order in which the buttons and modifiers enter a pressed state. |
+|**Modifiers order**| Define the order in which buttons and modifiers must be pressed in order to trigger the composite binding. <br/>- **Default**: Apply the [Complexity Consumption](xref:input-system-settings) setting.  <br/>- **Ordered**: Only trigger the binding if the modifiers are in a pressed state before the button enters a pressed state.   <br/>- **Unordered**: Allow the binding to trigger regardless of the order in which the buttons and modifiers enter a pressed state. |
 
 For more details, refer to scripting reference documentation on [`OneModifierComposite`](../api/UnityEngine.InputSystem.Composites.OneModifierComposite.html), [`TwoModifiersComposite`](../api/UnityEngine.InputSystem.Composites.TwoModifiersComposite.html), [`ButtonWithOneModifier`](../api/UnityEngine.InputSystem.Composites.ButtonWithOneModifier.html), and [`ButtonWithTwoModifiers`](../api/UnityEngine.InputSystem.Composites.ButtonWithTwoModifiers.html).
 

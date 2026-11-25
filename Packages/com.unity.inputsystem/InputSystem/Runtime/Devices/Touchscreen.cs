@@ -521,6 +521,42 @@ namespace UnityEngine.InputSystem
         public new static Touchscreen current { get; internal set; }
 
         /// <summary>
+        /// Whether the Input System can deliver a measured touch pressure value on the current
+        /// platform, regardless of whether a touchscreen is connected.
+        /// </summary>
+        /// <remarks>
+        /// Use this to decide whether to treat <see cref="TouchControl.pressure"/> as an analog signal.
+        /// When it is false, don't read meaning into <see cref="TouchControl.pressure"/>: either the
+        /// Input System doesn't deliver a measured value on this platform, in which case pressure
+        /// reports a platform-dependent constant while a finger is down, or it couldn't determine
+        /// whether it does. The two cases aren't distinguished. It doesn't change while the application
+        /// runs.
+        ///
+        /// The answer covers the platform, not an individual touchscreen. Platforms with no touchscreen
+        /// at all also report false.
+        ///
+        /// On some platforms the OS supplies a pressure value whether or not the attached digitizer
+        /// measures one, and there is no per-device query to tell a real reading from a constant.
+        ///
+        /// To find out whether a touchscreen is connected and delivering input, use
+        /// <see cref="current"/> and <see cref="InputDevice.enabled"/> instead.
+        /// </remarks>
+        /// <example>
+        ///
+        /// <code>
+        /// var brushWidth = Touchscreen.isPressureSupported
+        ///     &amp;&amp; Touchscreen.current != null &amp;&amp; Touchscreen.current.enabled
+        ///     ? Touchscreen.current.primaryTouch.pressure.ReadValue() * maxBrushWidth
+        ///     : defaultBrushWidth;
+        /// </code>
+        /// </example>
+        /// <seealso cref="current"/>
+        /// <seealso cref="TouchControl.pressure"/>
+        /// <seealso cref="Pen.isSupported"/>
+        /// <seealso cref="Mouse.isSupported"/>
+        public static bool isPressureSupported => InputSystem.manager.IsTouchPressureSupported();
+
+        /// <summary>
         /// The current global settings for Touchscreen devices.
         /// </summary>
         /// <remarks>

@@ -233,6 +233,22 @@ namespace UnityEngine.InputSystem.Controls
             return *valuePtr;
         }
 
+        /// <summary>
+        /// Compute the actuation of the touch, which is the same as the actuation of <see cref="press"/>.
+        /// </summary>
+        /// <param name="statePtr">State containing the touch.</param>
+        /// <returns>1 while a touch is in progress, 0 otherwise.</returns>
+        /// <remarks>
+        /// This means that an action bound to a touch, for example <c>"&lt;Touchscreen&gt;/primaryTouch"</c>,
+        /// is considered actuated only while the touch is in progress, and interactions such as
+        /// <see cref="Interactions.HoldInteraction"/> see the touch end.
+        /// </remarks>
+        /// <seealso cref="isInProgress"/>
+        public override unsafe float EvaluateMagnitude(void* statePtr)
+        {
+            return press.EvaluateMagnitude(statePtr);
+        }
+
         /// <inheritdoc />
         public override unsafe void WriteValueIntoState(TouchState value, void* statePtr)
         {

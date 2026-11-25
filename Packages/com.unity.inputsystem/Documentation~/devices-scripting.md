@@ -10,6 +10,8 @@ If you only need to get a device reference and read control values, refer to [Re
 
 | **Topic** | **Description** |
 | :--- | :--- |
+| **[Get information about devices](get-information-about-devices.md)** | Find out which input devices are connected, get a specific device, and read the information that identifies a device, such as its name, layout, and manufacturer. |
+| **[Find the device a player is using](find-active-device.md)** | Find out which input device a player used most recently, for example to show button prompts that match it. |
 | **[Device descriptions](device-descriptions.md)** | Learn about `InputDeviceDescription` and how devices are reported when they are discovered. |
 | **[Device capabilities](device-capabilities.md)** | Learn about capability strings attached to device descriptions. |
 | **[Device matching](device-matching.md)** | Learn to match descriptions to layouts using `InputDeviceMatcher`. |
@@ -24,5 +26,5 @@ If you only need to get a device reference and read control values, refer to [Re
 ## Additional resources
 
 * [Devices](devices.md)
-* [Layouts](layouts.md)
+* [Layouts](Layouts.md)
 * [Architecture](Architecture.md)

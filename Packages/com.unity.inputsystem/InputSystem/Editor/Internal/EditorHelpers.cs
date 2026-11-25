@@ -23,24 +23,6 @@ namespace UnityEngine.InputSystem.Editor
                 ? null : assetGuid;
         }
 
-        // SerializedProperty.tooltip *should* give us the tooltip as per [Tooltip] attribute. Alas, for some
-        // reason, it's not happening.
-        public static string GetTooltip(this SerializedProperty property)
-        {
-            if (!string.IsNullOrEmpty(property.tooltip))
-                return property.tooltip;
-
-            var field = property.GetField();
-            if (field != null)
-            {
-                var tooltipAttribute = field.GetCustomAttribute<TooltipAttribute>();
-                if (tooltipAttribute != null)
-                    return tooltipAttribute.tooltip;
-            }
-
-            return string.Empty;
-        }
-
         public static string GetHyperlink(string text, string path)
         {
             return "<a href=\"" + path + $"\">{text}</a>";

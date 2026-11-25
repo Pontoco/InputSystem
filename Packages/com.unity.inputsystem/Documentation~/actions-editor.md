@@ -18,4 +18,4 @@ Use the Input Actions Editor to create action maps, configure actions and bindin
 - [Setting up input](setting-up-input.md)
 - [Input action assets](action-assets.md)
 - [Configure actions](configure-actions.md)
-- [Configure input from code](configure-input-from-code.md)
+- [Input configuration in code](configure-input-from-code.md)

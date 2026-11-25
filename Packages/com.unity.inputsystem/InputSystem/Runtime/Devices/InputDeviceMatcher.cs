@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine.InputSystem.Utilities;
@@ -232,8 +233,9 @@ namespace UnityEngine.InputSystem.Layouts
             // If it's a string, check whether it's a regex.
             if (supportRegex && value is string str)
             {
+                // Avoid '.' in floats forcing the value to be a regex, whatever the current culture.
                 var mayBeRegex = !str.All(ch => char.IsLetterOrDigit(ch) || char.IsWhiteSpace(ch)) &&
-                    !double.TryParse(str, out var _);              // Avoid '.' in floats forcing the value to be a regex.
+                    !double.TryParse(str, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var _);
                 if (mayBeRegex)
                     value = new Regex(str, RegexOptions.IgnoreCase);
             }

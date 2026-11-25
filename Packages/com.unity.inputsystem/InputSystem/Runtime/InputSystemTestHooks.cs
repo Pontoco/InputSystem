@@ -19,7 +19,6 @@ namespace UnityEngine.InputSystem
             s_TestHookInitializeForPlayModeTests?.Invoke(enableRemoting, runtime);
         }
 
-#if !ENABLE_CORECLR
         internal static Action<IInputRuntime> s_TestHookSimulateDomainReload;
 
         internal static void TestHook_SimulateDomainReload(IInputRuntime runtime)
@@ -27,7 +26,6 @@ namespace UnityEngine.InputSystem
             s_TestHookSimulateDomainReload?.Invoke(runtime);
         }
 
-#endif
 #endif // UNITY_EDITOR
 
         internal static Action s_TestHookEditorCleanup;

@@ -199,7 +199,7 @@ namespace UnityEngine.InputSystem
     /// </example>
     /// <seealso cref="Pointer"/>
     [InputControlLayout(stateType = typeof(MouseState), isGenericTypeOfDevice = true)]
-    public class Mouse : Pointer, IInputStateCallbackReceiver
+    public class Mouse : Pointer, IInputStateCallbackReceiver, IEventMerger
     {
         /// <summary>
         /// Control representing horizontal and vertical scroll wheels of a Mouse device.
@@ -258,6 +258,38 @@ namespace UnityEngine.InputSystem
         public new static Mouse current { get; private set; }
 
         /// <summary>
+        /// Whether the Input System can deliver mouse input on the current platform, regardless of
+        /// whether a mouse is connected.
+        /// </summary>
+        /// <remarks>
+        /// Use this to decide whether to offer mouse-specific functionality, such as a sensitivity
+        /// setting. It's true where the Input System has a mouse backend, even when no mouse is
+        /// connected, and it doesn't change while the application runs.
+        ///
+        /// To find out whether a mouse is connected and delivering input, use <see cref="current"/>
+        /// and <see cref="InputDevice.enabled"/> instead.
+        ///
+        /// A false value means the Input System doesn't deliver mouse input on this platform, or that
+        /// it couldn't determine an answer. The two cases aren't distinguished. It can be false on a
+        /// platform whose OS supports mice but where the Input System has no mouse backend.
+        /// </remarks>
+        /// <example>
+        ///
+        /// <code>
+        /// // True on a desktop platform with no mouse plugged in.
+        /// if (Mouse.isSupported)
+        ///     ShowMouseSensitivitySetting();
+        ///
+        /// if (Mouse.current != null &amp;&amp; Mouse.current.enabled)
+        ///     Debug.Log(Mouse.current.position.ReadValue());
+        /// </code>
+        /// </example>
+        /// <seealso cref="current"/>
+        /// <seealso cref="Pen.isSupported"/>
+        /// <seealso cref="Touchscreen.isPressureSupported"/>
+        public static bool isSupported => InputSystem.manager.IsMouseSupported();
+
+        /// <summary>
         /// Called when the mouse becomes the current mouse.
         /// </summary>
         /// <remarks>
@@ -278,7 +310,26 @@ namespace UnityEngine.InputSystem
 
             if (native && s_PlatformMouseDevice == null)
                 s_PlatformMouseDevice = this;
+
+            m_CanMergeEvents = UsesUnmodifiedMouseLayout();
         }
+
+        // MergeForward only understands MouseState, so mice with extra controls must not merge events.
+        private bool UsesUnmodifiedMouseLayout()
+        {
+            if (m_Layout != "Mouse")
+                return false;
+
+            var layouts = InputControlLayout.s_Layouts;
+            for (var name = m_Layout; !name.IsEmpty(); layouts.baseLayoutTable.TryGetValue(name, out name))
+            {
+                if (layouts.layoutOverrides.ContainsKey(name))
+                    return false;
+            }
+            return true;
+        }
+
+        bool m_CanMergeEvents;
 
         /// <summary>
         /// Called when the device is removed from the system.
@@ -352,6 +403,34 @@ namespace UnityEngine.InputSystem
         void IInputStateCallbackReceiver.OnStateEvent(InputEventPtr eventPtr)
         {
             OnStateEvent(eventPtr);
+        }
+
+        internal static unsafe bool MergeForward(InputEventPtr currentEventPtr, InputEventPtr nextEventPtr)
+        {
+            if (currentEventPtr.type != StateEvent.Type || nextEventPtr.type != StateEvent.Type)
+                return false;
+
+            var currentEvent = StateEvent.FromUnchecked(currentEventPtr);
+            var nextEvent = StateEvent.FromUnchecked(nextEventPtr);
+
+            if (currentEvent->stateFormat != MouseState.Format || nextEvent->stateFormat != MouseState.Format)
+                return false;
+
+            var currentState = (MouseState*)currentEvent->state;
+            var nextState = (MouseState*)nextEvent->state;
+
+            // if buttons or clickCount changed we need to process it, so don't merge events together
+            if (currentState->buttons != nextState->buttons || currentState->clickCount != nextState->clickCount)
+                return false;
+
+            nextState->delta += currentState->delta;
+            nextState->scroll += currentState->scroll;
+            return true;
+        }
+
+        bool IEventMerger.MergeForward(InputEventPtr currentEventPtr, InputEventPtr nextEventPtr)
+        {
+            return m_CanMergeEvents && MergeForward(currentEventPtr, nextEventPtr);
         }
     }
 }

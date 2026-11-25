@@ -2,35 +2,49 @@
 uid: input-system-hid-intro
 ---
 
-# Human Interface Device specification introduction
+# Introduction to Human Interface Devices
 
-Human Interface Device (HID) is a [specification](https://www.usb.org/hid) to describe peripheral user input devices connected to computers with USB or Bluetooth. HID is commonly used to implement devices such as gamepads, joysticks, or racing wheels.
+Human Interface Device (HID) is a specification that describes peripheral input devices that connect to computers over USB or Bluetooth. Manufacturers commonly use HID for devices such as gamepads, joysticks, and racing wheels. For more information, refer to [Human Interface Devices (HID)](https://www.usb.org/hid) (USB Implementers Forum).
 
-The Input System directly supports HID (connected with both USB and Bluetooth) on Windows, macOS, and the Universal Windows Platform (UWP). The system might support HID on other platforms, but not deliver input through HID-specific APIs. For example, on Linux, the system supports gamepad and joystick HIDs through SDL, but doesn't support other HIDs.
+The Input System directly supports HID on Windows, macOS, and the Universal Windows Platform (UWP). The Input System might support HID on other platforms, but not deliver input through HID-specific APIs. For example, on Linux, the Input System supports gamepad and joystick HIDs through Simple DirectMedia Layer (SDL), but doesn't support other HIDs.
 
-The Input System handles HIDs in one of the following ways:
+The Input System handles HIDs in one of two ways:
 
-* Uses a set layout if the system has a known layout for the specific HID.
-* If the system doesn't have a known layout, Unity auto-generates one for the HID.
+- If the Input System has a layout for the specific HID, it uses that layout.
+- If the Input System doesn't have a layout for the HID, it generates one.
 
 ## Auto-generated layouts
 
-By default, the Input System creates layouts and device representations for any HID which reports its usage as GenericDesktop/Joystick, GenericDesktop/Gamepad, or GenericDesktop/MultiAxisController (see the [HID usage table specifications](https://www.usb.org/document-library/hid-usage-tables-112) for more information). To change the list of supported usages, set [HIDSupport.supportedHIDUsages](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.HID.HIDSupport.html#UnityEngine_InputSystem_HID_HIDSupport_supportedHIDUsages).
+By default, the Input System creates layouts and device representations for any HID that reports its usage as `GenericDesktop/Joystick`, `GenericDesktop/Gamepad`, or `GenericDesktop/MultiAxisController`. For more information, refer to [HID Usage Tables](https://www.usb.org/document-library/hid-usage-tables-112) (USB Implementers Forum). To change the list of supported usages, set [`HIDSupport.supportedHIDUsages`](xref:UnityEngine.InputSystem.HID.HIDSupport.supportedHIDUsages).
 
-When the Input System automatically creates a layout for an HID, it always reports these Devices as [Joystick](http://localhost:57437/com.unity.inputsystem@1.12/manual/Joystick.html) instances, represented by the [Joystick device class](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.Joystick.html). The first elements with a reported HID usage of GenericDesktop/X and GenericDesktop/Y together form the joystick's [stick](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.Joystick.html#UnityEngine_InputSystem_Joystick_stick) control. The system then adds Controls for all further HID axis or button elements, using the Control names reported by the HID specification. The Input System assigns the first control with an HID usage of Button/Button 1 to the joystick's [trigger](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.Joystick.html#UnityEngine_InputSystem_Joystick_trigger) Control.
+When the Input System generates a layout for an HID, it always represents the device as a [joystick](devices-joysticks.md), using the [`Joystick`](xref:UnityEngine.InputSystem.Joystick) class. The Input System builds the layout as follows:
 
-The auto-generated layouts represent a best effort on the part of the Input System. The way HIDs describe themselves in accordance with the HID standard varies, so generated layouts might lead to controls that don't work as expected. For example, while the layout builder can identify hat switches and D-pads, it can often only make guesses as to which direction represents which. The same goes for individual buttons, which generally aren't assigned any meaning in HID.
+1. The first elements with a reported HID usage of `GenericDesktop/X` and `GenericDesktop/Y` together form the joystick's [`stick`](xref:UnityEngine.InputSystem.Joystick.stick) control.
+1. The Input System adds controls for all further HID axis or button elements, and names each control after its HID usage.
+1. The Input System assigns the first control with an HID usage of `Button/Button 1` to the joystick's [`trigger`](xref:UnityEngine.InputSystem.Joystick.trigger) control.
 
-To resolve the situation of HIDs not working as expected, you can add a custom layout, which bypasses auto-generation altogether. Refer to [Creating a custom device layout](http://localhost:57437/com.unity.inputsystem@1.12/manual/HID.html#creating-a-custom-device-layout) for details.
+The way HIDs meet the HID standard varies, so generated layouts might lead to controls that don't work as expected. For example, while the layout builder can identify hat switches and D-pads, it often has to assume which direction each one represents. The same applies to individual buttons, because HID doesn't usually give buttons a meaning.
+
+To fix an HID that doesn't work as expected, add a custom layout. The Input System uses the custom layout instead of generating one. For more information, refer to [Create a custom device layout](hid-create-custom-layout.md).
 
 ## HID in the Unity Editor
 
-Every HID comes with a device descriptor. To browse through the descriptor of an HID from the Input Debugger, select the HID Descriptor button in the device debugger window.
+Every HID comes with a device descriptor. To view an HID's descriptor, open the device in the **Input Debugger** window, then select **HID Descriptor**.
 
-To specify the type of the device, the HID descriptor reports entry numbers in the [HID usage tables](https://www.usb.org/document-library/hid-usage-tables-112), and a list of all controls on the device, along with their data ranges and usages.
+The HID descriptor identifies the type of device with the following information:
+
+- Entry numbers in the HID usage tables.
+- A list of all controls on the device, along with their data ranges and usages.
 
 ## HID output
 
-HIDs can support output (for example, to toggle lights or force feedback motors on a gamepad). Unity controls output by sending HID Output Report commands to a device. Output reports use Device-specific data formats.
+HIDs can support output. For example, they can toggle lights or force feedback motors on a gamepad. The Input System controls output by sending HID output report commands to a device. Output reports use device-specific data formats.
 
-To use HID Output Reports, call [InputDevice.ExecuteCommand](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.InputDevice.html#UnityEngine_InputSystem_InputDevice_ExecuteCommand__1___0__) to send a command struct with the [typeStatic](http://localhost:57437/com.unity.inputsystem@1.12/api/UnityEngine.InputSystem.LowLevel.IInputDeviceCommandInfo.html#properties) property set as "HIDO" to a device. The command struct contains the device-specific data sent out to the HID.
+To use HID output reports, call [`InputDevice.ExecuteCommand`](xref:UnityEngine.InputSystem.InputDevice.ExecuteCommand*) to send a command struct with the [`typeStatic`](xref:UnityEngine.InputSystem.LowLevel.IInputDeviceCommandInfo.typeStatic) property set to `HIDO` to a device. The command struct contains the device-specific data sent out to the HID.
+
+## Additional resources
+
+- [Create a custom device layout](hid-create-custom-layout.md)
+- [Joystick support](devices-joysticks.md)
+- [Debug a device](debug-device.md)
+- [Send a command to a device](send-command-to-device.md)

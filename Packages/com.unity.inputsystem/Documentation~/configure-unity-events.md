@@ -24,26 +24,15 @@ The simplest workflow is to use the project-wide actions defined in the [Input A
 
 ### Enabling and disabling Actions
 
-The Player Input component automatically handles enabling and disabling Actions, and also handles installing [callbacks](set-callbacks-on-actions.md) on the Actions. When multiple Player Input components use the same Actions, the components automatically create [private copies of the Actions](local-multiplayer-scenarios.md). This is why, when writing input code that works with the PlayerInput component, you should not use `InputSystem.actions` because this references the "singleton" copy of the actions rather than the specific private copy associated with the PlayerInput instance you are coding for.
+The Player Input component automatically handles enabling and disabling Actions, and also handles installing [callbacks](set-callbacks-on-actions.md) on the Actions. When several active Player Input components use the same action asset, each component after the first works with its own [private copy of the actions](local-multiplayer-scenarios.md). For this reason, don't use `InputSystem.actions` in input code for a Player Input component. `InputSystem.actions` refers to the project-wide asset, not the copy used by that component.
 
-While we advise against using it, if you **really need or want** to use `InputSystem.actions` for single player use cases, it is advisible to manually disable them and manually enable the default map that **Player Input** sets, during `Start()`, like so:
+A single Player Input component doesn't make a copy. It uses the asset directly. If that asset is the project-wide asset, the component shares it with `InputSystem.actions`, and the Input System enables every action map in it, including maps that the component doesn't use. Actions in those maps keep responding to input, even after the component switches to a different action map.
 
-```csharp
-public class MyPlayerScript : MonoBehaviour
-{
-    PlayerInput playerInput;
+If you use the project-wide asset with a single Player Input component, disable the action maps that the component doesn't use in `Start`. If a UI Input Module also uses the project-wide asset, keep its **UI** action map enabled. For example:
 
-    void Start()
-    {
-        playerInput = GetComponent<PlayerInput>();
-        InputSystem.actions.Disable();
-        playerInput.currentActionMap?.Enable();
-    }
-}
+[!code-cs[manualEnableSingleton](../DocCodeSamples.Tests/ConfigureUnityEvents.cs#manualEnableSingleton)]
 
-```
-
-When first enabled, the Player Input component enables all Actions from the the [`Default Action Map`](xref:UnityEngine.InputSystem.PlayerInput). If no default Action Map exists, the Player Input component does not enable any Actions. To manually enable Actions, you can call [`Enable`](xref:UnityEngine.InputSystem.InputActionMap) and [`Disable`](xref:UnityEngine.InputSystem.InputActionMap) on the action maps or Actions, like you would do [without `PlayerInput`](actions.md). To check which Action Map is currently enabled, or to switch to a different one, use the  [`PlayerInput.currentActionMap`](xref:UnityEngine.InputSystem.PlayerInput) property. To switch actions maps with an action map name, you can also call [`PlayerInput.SwitchCurrentActionMap`](xref:UnityEngine.InputSystem.PlayerInput).
+When first enabled, the Player Input component enables all Actions from the the [`Default Action Map`](xref:UnityEngine.InputSystem.PlayerInput). If no default Action Map exists, the Player Input component does not enable any Actions. To manually enable Actions, you can call [`Enable`](xref:UnityEngine.InputSystem.InputActionMap) and [`Disable`](xref:UnityEngine.InputSystem.InputActionMap) on the action maps or Actions, like you would do [without `PlayerInput`](Actions.md). To check which Action Map is currently enabled, or to switch to a different one, use the  [`PlayerInput.currentActionMap`](xref:UnityEngine.InputSystem.PlayerInput) property. To switch actions maps with an action map name, you can also call [`PlayerInput.SwitchCurrentActionMap`](xref:UnityEngine.InputSystem.PlayerInput).
 
 To disable a player's input, call [`PlayerInput.DeactivateInput`](xref:UnityEngine.InputSystem.PlayerInput). To re-enable it, call [`PlayerInput.ActivateInput`](xref:UnityEngine.InputSystem.PlayerInput). The latter enables the default Action Map, if it exists.
 
@@ -55,29 +44,7 @@ See the [notification behaviors](select-notification-behavior.md) section below 
 
 When the [notification behavior](select-notification-behavior.md) of `PlayerInput` is set to **Send Messages** or **Broadcast Messages**, you can set your app to respond to Actions by defining methods in components like so:
 
-```CSharp
-public class MyPlayerScript : MonoBehaviour
-{
-    // "jump" action becomes "OnJump" method.
-
-    // If you're not interested in the value from the control that triggers the action, use a method without arguments.
-    public void OnJump()
-    {
-        // your Jump code here
-    }
-
-    // If you are interested in the value from the control that triggers an action, you can declare a parameter of type InputValue.
-    public void OnMove(InputValue value)
-    {
-        // Read value from control. The type depends on what type of controls.
-        // the action is bound to.
-        var v = value.Get<Vector2>();
-
-        // IMPORTANT:
-        // The given InputValue is only valid for the duration of the callback. Storing the InputValue references somewhere and calling Get<T>() later does not work correctly.
-    }
-}
-```
+[!code-cs[sendMessages](../DocCodeSamples.Tests/ConfigureUnityEvents.cs#sendMessages)]
 
 The component must be on the same `GameObject` if you are using `Send Messages`, or on the same or any child `GameObject` if you are using `Broadcast Messages`.
 
@@ -85,16 +52,15 @@ The component must be on the same `GameObject` if you are using `Send Messages`,
 
 When the [notification behavior](select-notification-behavior.md) of `PlayerInput` is set to `Invoke Unity Events`, each Action has to be routed to a target method. The methods have the same format as the [`started`, `performed`, and `canceled` callbacks](set-callbacks-on-actions.md#action-callbacks) on [`InputAction`](xref:UnityEngine.InputSystem.InputAction).
 
-```CSharp
-public class MyPlayerScript : MonoBehaviour
-{
-    public void OnFire(InputAction.CallbackContext context)
-    {
-    }
+To connect actions to methods with Unity events:
 
-    public void OnMove(InputAction.CallbackContext context)
-    {
-        var value = context.ReadValue<Vector2>();
-    }
-}
-```
+1. Create a script with a public method for each action, and attach the script to a GameObject.
+1. In the Player Input component, set **Behavior** to **Invoke Unity Events**.
+1. Expand **Events**, then expand the action map, such as **Player**.
+1. For each action, select **Add** (**+**), assign the GameObject that has your script, and select the method, such as **OnMove**.
+
+![The Player Input component in the Inspector window, with the Move and Jump actions connected to the OnMove and OnJump methods through Unity Events.](./Images/PlayerInputWithGameplayEvents.png)
+
+The following example script has methods that you can connect to actions:
+
+[!code-cs[invokeUnityEvents](../DocCodeSamples.Tests/ConfigureUnityEvents.cs#invokeUnityEvents)]

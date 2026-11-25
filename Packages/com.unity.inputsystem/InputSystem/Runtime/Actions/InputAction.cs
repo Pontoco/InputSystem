@@ -2142,7 +2142,7 @@ namespace UnityEngine.InputSystem
             ////        the callback to a specific binding on the action
 
             private int actionIndex => m_ActionIndex;
-            private unsafe int bindingIndex => m_State.actionStates[actionIndex].bindingIndex;
+            internal unsafe int bindingIndex => m_State.actionStates[actionIndex].bindingIndex;
             private unsafe int controlIndex => m_State.actionStates[actionIndex].controlIndex;
             private unsafe int interactionIndex => m_State.actionStates[actionIndex].interactionIndex;
 
@@ -2205,7 +2205,18 @@ namespace UnityEngine.InputSystem
             /// </remarks>
             /// <seealso cref="InputAction.controls"/>
             /// <seealso cref="InputBinding.path"/>
-            public InputControl control => m_State?.controls[controlIndex];
+            public InputControl control
+            {
+                get
+                {
+                    if (m_State == null)
+                        return null;
+                    var index = controlIndex;
+                    if (index == InputActionState.kInvalidIndex)
+                        return null;
+                    return m_State.controls[index];
+                }
+            }
 
             /// <summary>
             /// The interaction that triggered the action or <c>null</c> if the binding that triggered does not
@@ -2350,7 +2361,18 @@ namespace UnityEngine.InputSystem
             /// <seealso cref="InputControl.valueType"/>
             /// <seealso cref="InputBindingComposite.valueType"/>
             /// <seealso cref="activeValueType"/>
-            public Type valueType => m_State?.GetValueType(bindingIndex, controlIndex);
+            public Type valueType
+            {
+                get
+                {
+                    if (m_State == null)
+                        return null;
+                    var index = controlIndex;
+                    if (index == InputActionState.kInvalidIndex)
+                        return null;
+                    return m_State.GetValueType(bindingIndex, index);
+                }
+            }
 
             /// <summary>
             /// Size of values returned by <see cref="ReadValue(void*,int)"/> in bytes.
@@ -2377,8 +2399,10 @@ namespace UnityEngine.InputSystem
                 {
                     if (m_State == null)
                         return 0;
-
-                    return m_State.GetValueSizeInBytes(bindingIndex, controlIndex);
+                    var index = controlIndex;
+                    if (index == InputActionState.kInvalidIndex)
+                        return 0;
+                    return m_State.GetValueSizeInBytes(bindingIndex, index);
                 }
             }
 

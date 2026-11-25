@@ -618,7 +618,7 @@ namespace UnityEngine.InputSystem.Utilities
                 var elementSize = UnsafeUtility.SizeOf<TValue>();
                 var arrayPtr = (byte*)array.GetUnsafePtr();
 
-                UnsafeUtility.MemCpy(arrayPtr + elementSize * index, arrayPtr + elementSize * (index + 1),
+                UnsafeUtility.MemMove(arrayPtr + elementSize * index, arrayPtr + elementSize * (index + 1),
                     (count - index - 1) * elementSize);
             }
 

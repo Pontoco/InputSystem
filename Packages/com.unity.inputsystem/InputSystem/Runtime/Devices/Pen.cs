@@ -323,6 +323,53 @@ namespace UnityEngine.InputSystem
         public new static Pen current { get; internal set; }
 
         /// <summary>
+        /// Whether the Input System can deliver pen input on the current platform, regardless of
+        /// whether a pen is connected.
+        /// </summary>
+        /// <remarks>
+        /// Use this to decide whether to offer pen-specific functionality, such as a pressure or tilt
+        /// setting. It's true where the Input System has a pen backend, even when no pen is connected,
+        /// and it doesn't change while the application runs.
+        ///
+        /// To find out whether a pen is connected and delivering input, use <see cref="current"/> and
+        /// <see cref="InputDevice.enabled"/> instead.
+        ///
+        /// A false value means the Input System doesn't deliver pen input on this platform, or that it
+        /// couldn't determine an answer. The two cases aren't distinguished. It can be false on a
+        /// platform whose OS supports pens but where the Input System has no pen backend.
+        /// </remarks>
+        /// <example>
+        ///
+        /// <code>
+        /// using UnityEngine;
+        /// using UnityEngine.InputSystem;
+        ///
+        /// public class ExampleScript : MonoBehaviour
+        /// {
+        ///     private bool m_ShowPenSettings;
+        ///
+        ///     void Start()
+        ///     {
+        ///         // True on a platform that can deliver pen input, even when no pen is connected yet.
+        ///         m_ShowPenSettings = Pen.isSupported;
+        ///     }
+        ///
+        ///     void Update()
+        ///     {
+        ///         if (Pen.current != null &amp;&amp; Pen.current.enabled &amp;&amp; Pen.current.tip.wasPressedThisFrame)
+        ///         {
+        ///             // handle the pen tip being pressed
+        ///         }
+        ///     }
+        /// }
+        /// </code>
+        /// </example>
+        /// <seealso cref="current"/>
+        /// <seealso cref="Mouse.isSupported"/>
+        /// <seealso cref="Touchscreen.isPressureSupported"/>
+        public static bool isSupported => InputSystem.manager.IsPenSupported();
+
+        /// <summary>
         /// Return the given pen button.
         /// </summary>
         /// <param name="button">Pen button to return.</param>

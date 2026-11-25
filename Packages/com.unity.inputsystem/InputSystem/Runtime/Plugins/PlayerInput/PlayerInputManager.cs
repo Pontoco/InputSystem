@@ -707,7 +707,7 @@ namespace UnityEngine.InputSystem
 
         private void ValidateInputActionAsset()
         {
-#if DEBUG
+#if UNITY_ENABLE_CHECKS
             if (m_PlayerPrefab == null || m_PlayerPrefab.GetComponentInChildren<PlayerInput>() == null)
                 return;
 

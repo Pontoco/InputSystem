@@ -1,16 +1,27 @@
 ---
 uid: input-system-multiplayer-event-system-component
 ---
-## Multiplayer Event System component reference
 
-Use the Multiplayer Event System component to configure input for a specific user in a multiplayer application.
+# Multiplayer Event System component reference
 
-<!--Note - First Selected, Send Navigation Events, and Drag Threshold are inherited from EventSystem. We should document these here, and I've re-used the EventSystem descriptions, but they don't make much sense, and I can't find further information to build them out!-->
+Explore the properties that limit UI input to the part of the UI that belongs to one player in a local multiplayer application.
 
-|**Property**|**Description**|
-|--------|-----------|
-**First Selected**| Define which GameObject is selected first. |
-|**Send Navigation Events**| Define whether the Event System should send navigation events such as move, submit, and cancel. |
-|**Drag Threshold**| Define the soft area for dragging in pixels. |
-|**Player Root**| Define which part of the hierarchy belongs to the current user. |
-|**Add Default Input Modules**| Add the default Input System components to the same GameObject as this Multiplayer Event System component.|
+The Multiplayer Event System component replaces the [Event System](https://docs.unity3d.com/Manual/script-EventSystem.html) component. It has the same properties and adds **Player Root**. For more information, refer to [Introduction to multiplayer UI input](introduction-multiplayer-ui-input.md).
+
+## Multiplayer Event System component properties
+
+The Multiplayer Event System component contains the following properties.
+
+| **Property** | **Description** |
+| --- | --- |
+| **First Selected** | Sets the GameObject that the UI Input Module selects when it becomes active, if no GameObject is selected. Keyboard and gamepad navigation starts from this GameObject. Set it to a GameObject under **Player Root**. |
+| **Send Navigation Events** | Enables navigation events. When enabled, the UI Input Module sends move, submit, and cancel events to the selected GameObject, for example when a player presses a direction on a gamepad. When disabled, keyboards and gamepads can't navigate the UI. |
+| **Drag Threshold** | Sets how far, in pixels, the pointer must move before a drag starts. |
+| **Player Root** | Sets the GameObject whose descendants belong to this player. The component processes mouse and navigation events only for **Player Root** and its descendants, so keyboard and gamepad navigation stays within this part of the hierarchy. If you don't set **Player Root**, the component processes events for all GameObjects. |
+| **Add Default Input Modules** | Adds an input module to the GameObject. For more information, refer to [Introduction to the UI Input Module](introduction-ui-input-module.md).<br/><br/>This button is available only when the GameObject has no input module. |
+
+## Additional resources
+
+* [Configure multiplayer UI input](configure-multiplayer-ui-input.md)
+* [UI Input Module component reference](ui-input-module-reference.md)
+* [`MultiplayerEventSystem` API reference](xref:UnityEngine.InputSystem.UI.MultiplayerEventSystem)

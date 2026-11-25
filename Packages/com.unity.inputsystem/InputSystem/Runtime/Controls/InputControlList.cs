@@ -45,9 +45,7 @@ namespace UnityEngine.InputSystem
     /// </remarks>
     /// <typeparam name="TControl">Type of <see cref="InputControl"/> to store in the list.</typeparam>
     [DebuggerDisplay("Count = {Count}")]
-    #if DEBUG
     [DebuggerTypeProxy(typeof(InputControlListDebugView<>))]
-    #endif
     public unsafe struct InputControlList<TControl> : IList<TControl>, IReadOnlyList<TControl>, IDisposable
         where TControl : InputControl
     {
@@ -265,16 +263,16 @@ namespace UnityEngine.InputSystem
 
             if (count == 0)
                 return;
-            if (sourceIndex + count > list.Count)
+            if (count > list.Count - sourceIndex)
                 throw new ArgumentOutOfRangeException(nameof(count),
                     $"Count of {count} elements starting at index {sourceIndex} exceeds length of list of {list.Count}");
 
             // Make space in the list.
-            if (Capacity < m_Count + count)
-                Capacity = Math.Max(m_Count + count, 10);
+            var requiredCapacity = checked(m_Count + count);
+            if (Capacity < requiredCapacity)
+                Capacity = Math.Max(requiredCapacity, 10);
             if (destinationIndex < Count)
-                NativeArray<ulong>.Copy(m_Indices, destinationIndex, m_Indices, destinationIndex + count,
-                    Count - destinationIndex);
+                MoveTailUp(destinationIndex, count);
 
             // Add elements.
             for (var i = 0; i < count; ++i)
@@ -309,11 +307,11 @@ namespace UnityEngine.InputSystem
                 return;
 
             // Make space in the list.
-            if (Capacity < m_Count + count)
-                Capacity = Math.Max(m_Count + count, 10);
+            var requiredCapacity = checked(m_Count + count);
+            if (Capacity < requiredCapacity)
+                Capacity = Math.Max(requiredCapacity, 10);
             if (destinationIndex < Count)
-                NativeArray<ulong>.Copy(m_Indices, destinationIndex, m_Indices, destinationIndex + count,
-                    Count - destinationIndex);
+                MoveTailUp(destinationIndex, count);
 
             // Add elements.
             foreach (var element in list)
@@ -513,6 +511,15 @@ namespace UnityEngine.InputSystem
 
         private const ulong kInvalidIndex = 0xffffffffffffffff;
 
+        // Moves the entries from startIndex to the end of the list up by distance. The source and
+        // destination ranges can overlap, so this has to be a MemMove rather than a MemCpy.
+        private void MoveTailUp(int startIndex, int distance)
+        {
+            var indices = (ulong*)m_Indices.GetUnsafePtr();
+            UnsafeUtility.MemMove(indices + startIndex + distance, indices + startIndex,
+                (long)(m_Count - startIndex) * sizeof(ulong));
+        }
+
         private static ulong ToIndex(TControl control)
         {
             if (control == null)
@@ -597,7 +604,6 @@ namespace UnityEngine.InputSystem
         }
     }
 
-    #if DEBUG
     internal struct InputControlListDebugView<TControl>
         where TControl : InputControl
     {
@@ -610,5 +616,4 @@ namespace UnityEngine.InputSystem
 
         public TControl[] controls => m_Controls;
     }
-    #endif
 }

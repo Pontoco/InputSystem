@@ -57,59 +57,10 @@ However, the **Process Events in Dynamic Update** mode might introduce the probl
 
 For event-driven input, where the [Player Input component](./player-input-component.md) calls events in your code, you should store the input values in variables which you can then read in your `FixedUpdate` call. For example:
 
-```
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class ExampleScript : MonoBehaviour
-{
-    Vector2 moveInputValue;
-    Rigidbody rigidBody;
-    public float moveForce = 10;
-
-    private void Start()
-    {
-        rigidBody = GetComponent<Rigidbody>();
-    }
-
-    public void OnMove(InputAction.CallbackContext context)
-    {
-        // in the event callback, we store the input value
-        moveInputValue = context.ReadValue<Vector2>();
-    }
-
-    private void FixedUpdate()
-    {
-        // in fixed update, we use the stored value for
-        // applying physics forces
-        rigidBody.AddForce(moveInputValue * moveForce);
-    }
-}
-```
+[!code-cs[fixedUpdateEventDriven](../DocCodeSamples.Tests/TimingFixedUpdateEventDriven.cs)]
 
 ### Polling input with fixed update code
 
 For code where you're polling input action values, you can read the values directly from `FixedUpdate`:
 
-```
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class ExampleScript : MonoBehaviour
-{
-    InputAction moveAction;
-    Rigidbody rigidBody;
-    public float moveForce = 10;
-
-    private void Start()
-    {
-        moveAction = InputSystem.actions.FindAction("move");
-    }
-
-    private void FixedUpdate()
-    {
-        Vector2 moveInputValue = moveAction.ReadValue<Vector2>();
-        rigidBody.AddForce(moveInputValue * moveForce);
-    }
-}
-```
+[!code-cs[fixedUpdatePolling](../DocCodeSamples.Tests/TimingFixedUpdatePolling.cs)]

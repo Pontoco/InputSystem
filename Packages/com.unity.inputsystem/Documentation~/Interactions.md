@@ -17,6 +17,6 @@ Use interactions to interpret specific input patterns from controls that define 
 ## Additional resources
 
 - [Bindings](bindings.md)
-- [Processors](processors.md)
+- [Processors](Processors.md)
 - [Configure actions](configure-actions.md)
 - [Responding to input](respond-to-input.md)

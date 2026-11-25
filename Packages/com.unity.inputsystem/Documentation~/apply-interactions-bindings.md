@@ -4,11 +4,11 @@ uid: input-system-apply-interactions-bindings
 
 # Apply interactions to bindings
 
-When you create bindings for your [Actions](actions.md), you can choose to add Interactions to the bindings with the Editor, or with code.
+When you create bindings for your [Actions](Actions.md), you can choose to add Interactions to the bindings with the Editor, or with code.
 
 To apply Interactions to all bindings on an Action, refer to [Apply Interactions to Actions](apply-interactions-actions.md).
 
-## Apply Interactions to bindings in the Editor
+## Apply interactions to bindings in the Editor
 
 If you're using [project-wide actions](actions-editor.md), or [Input action assets](action-assets.md), you can add any Interaction to your bindings with the Input Action editor.
 
@@ -21,12 +21,8 @@ If you're using [project-wide actions](actions-editor.md), or [Input action asse
 
 To remove an Interaction, select the minus (-) button next to it. To change the [order of Interactions](introduction-interactions.md#multiple-interactions-on-a-binding), select the up and down arrows.
 
-## Apply Interactions to bindings in code
+## Apply interactions to bindings in code
 
 To add Interactions to bindings that you created in code, you can use the following code sample as a template:
 
-```CSharp
-var Action = new InputAction();
-action.AddBinding("<Gamepad>/leftStick")
-    .WithInteractions("tap(duration=0.8)");
-```
+[!code-cs[interactionbindings](../DocCodeSamples.Tests/IntroductionInteractions.cs#interactionbindings)]

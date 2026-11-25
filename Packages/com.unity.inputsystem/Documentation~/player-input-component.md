@@ -6,7 +6,7 @@ uid: input-system-player-input-component
 
 The Player Input component provides two related but separate features which can be useful in common game scenarios. These are:
 
-- Configuring how [actions](actions.md) map to methods or callbacks in the script that controls your player.
+- Configuring how [actions](Actions.md) map to methods or callbacks in the script that controls your player.
 
 - Handling local multiplayer scenarios such as player lobbies, device filtering, and screen-splitting.
 

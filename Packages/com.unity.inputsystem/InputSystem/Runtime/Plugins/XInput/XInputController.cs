@@ -55,10 +55,12 @@ namespace UnityEngine.InputSystem.XInput
         /// </summary>
         /// <value>Same control as <see cref="Gamepad.startButton"/>.</value>
         // Change the display names for the buttons to conform to Xbox conventions.
-        [InputControl(name = "buttonSouth", displayName = "A")]
-        [InputControl(name = "buttonEast", displayName = "B")]
-        [InputControl(name = "buttonWest", displayName = "X")]
-        [InputControl(name = "buttonNorth", displayName = "Y")]
+        // The short names must be set explicitly too, otherwise they fall back to
+        // GamepadState.Button*ShortDisplayName, which is platform-conditional.
+        [InputControl(name = "buttonSouth", displayName = "A", shortDisplayName = "A")]
+        [InputControl(name = "buttonEast", displayName = "B", shortDisplayName = "B")]
+        [InputControl(name = "buttonWest", displayName = "X", shortDisplayName = "X")]
+        [InputControl(name = "buttonNorth", displayName = "Y", shortDisplayName = "Y")]
         [InputControl(name = "leftShoulder", displayName = "Left Bumper", shortDisplayName = "LB")]
         [InputControl(name = "rightShoulder", displayName = "Right Bumper", shortDisplayName = "RB")]
         [InputControl(name = "leftTrigger", shortDisplayName = "LT")]

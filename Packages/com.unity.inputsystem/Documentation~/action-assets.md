@@ -20,7 +20,7 @@ Use project-wide assignment for the recommended single-asset workflow, or create
 
 ## Additional resources
 
-- [Actions](actions.md)
+- [Actions](Actions.md)
 - [Create action maps](create-edit-delete-action-maps.md)
 - [Input Actions Editor references](actions-editor.md)
-- [Configure input from code](configure-input-from-code.md)
+- [Input configuration in code](configure-input-from-code.md)

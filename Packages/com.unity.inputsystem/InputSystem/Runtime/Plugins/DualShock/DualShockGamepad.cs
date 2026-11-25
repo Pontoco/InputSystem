@@ -15,9 +15,9 @@ namespace UnityEngine.InputSystem.DualShock
     public class DualShockGamepad : Gamepad, IDualShockHaptics
     {
         /// <summary>
-        /// Button that is triggered when the touchbar on the controller is pressed down.
+        /// Button that is triggered when the touchpad on the controller is pressed down.
         /// </summary>
-        /// <value>Control representing the touchbar button.</value>
+        /// <value>Control representing the touchpad button.</value>
         [InputControl(name = "buttonWest", displayName = "Square", shortDisplayName = "Square")]
         [InputControl(name = "buttonNorth", displayName = "Triangle", shortDisplayName = "Triangle")]
         [InputControl(name = "buttonEast", displayName = "Circle", shortDisplayName = "Circle")]

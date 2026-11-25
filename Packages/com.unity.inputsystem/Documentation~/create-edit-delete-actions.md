@@ -5,7 +5,7 @@ uid: input-system-edit-actions
 
 The simplest way to create, edit, or delete actions is to use the [Input Actions editor](actions-editor.md) in the Project Settings window. This is the primary recommended workflow and suitable for most scenarios.
 
-However, there are many other ways to work with actions which might suit less common scenarios. For example, by [loading actions from JSON data](configure-input-from-json.md), or [creating actions entirely in code](configure-input-directly-from-code.md).
+However, there are many other ways to work with actions which might suit less common scenarios. For example, by [loading actions from JSON data](configure-input-from-json.md), or [creating actions entirely in code](configure-input-from-code.md).
 
 ## Create Actions using the Action editor
 
@@ -27,7 +27,7 @@ If you’d like to delete all the actions so that you can start from an empty co
 
 You can also delete all action maps, or reset all the actions back to the default values from the **more** (⋮) menu at the top right of the Input Actions section of the settings window, below the Project Settings window search field.
 
-![The Input Actions **more** menu as displayed in the Project Settings window](images/InputActionsSettingsMoreMenu.png)
+![The Input Actions **more** menu as displayed in the Project Settings window](Images/InputActionsSettingsMoreMenu.png)
 
 > [!NOTE]
 > This **more** (⋮) menu is only available when the Actions Editor is viewed within the Project Settings window. It isn't available when the Actions Editor is open in a separate window.

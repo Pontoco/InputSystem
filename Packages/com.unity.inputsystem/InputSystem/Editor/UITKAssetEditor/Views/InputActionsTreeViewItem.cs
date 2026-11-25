@@ -41,6 +41,11 @@ namespace UnityEngine.InputSystem.Editor
             RegisterInputField();
             _ = new ContextualMenuManipulator(menuBuilder =>
             {
+                if (m_IsEditing)
+                {
+                    menuBuilder.StopPropagation();
+                    return;
+                }
                 OnContextualMenuPopulateEvent?.Invoke(menuBuilder);
             })
             { target = this };

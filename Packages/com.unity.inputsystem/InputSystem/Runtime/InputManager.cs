@@ -16,9 +16,7 @@ using UnityEngine.InputSystem.Utilities;
 using UnityEngine.InputSystem.Layouts;
 using Unity.Profiling;
 using UnityEngineInternal.Input;
-#if UNITY_6000_5_OR_NEWER
 using UnityEngine.Assemblies;
-#endif
 
 #if UNITY_EDITOR
 using CustomBindingPathValidator = System.Func<string, System.Action>;
@@ -35,11 +33,7 @@ namespace UnityEngine.InputSystem
 
     static class FocusConstants
     {
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
         public const int kEventType = (int)NativeInputEventType.Focus;
-#else
-        public const int kEventType = 0x464f4355; // 'FOCU'
-#endif
     }
 
     /// <summary>
@@ -257,10 +251,8 @@ namespace UnityEngine.InputSystem
 
                 m_ScrollDeltaBehavior = value;
 
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
                 InputRuntime.s_Instance.normalizeScrollWheelDelta =
                     m_ScrollDeltaBehavior == InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms;
-#endif
             }
         }
 
@@ -268,26 +260,18 @@ namespace UnityEngine.InputSystem
         {
             get
             {
-                #if UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
                 return m_Runtime.pollingFrequency;
-                #else
-                return m_PollingFrequency;
-                #endif
             }
 
             set
             {
-                ////REVIEW: allow setting to zero to turn off polling altogether?
-                if (value <= 0)
-                    throw new ArgumentException("Polling frequency must be greater than zero", "value");
+                // NaN and ±Infinity slip past a plain `value <= 0` check (UUM-150559). We throw rather
+                // than let the backend assert (ISX-2835), and we also reject Infinity, which the backend
+                // accepts as continuous polling and which pins a core. (float.IsFinite: not netstandard2.0.)
+                if (value <= 0 || float.IsNaN(value) || float.IsInfinity(value))
+                    throw new ArgumentException("Polling frequency must be a finite value greater than zero", "value");
 
-                #if UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
                 m_Runtime.pollingFrequency = value;
-                #else
-                m_PollingFrequency = value;
-                if (m_Runtime != null)
-                    m_Runtime.pollingFrequency = value;
-                #endif
             }
         }
 
@@ -540,10 +524,6 @@ namespace UnityEngine.InputSystem
         {
             get
             {
-#if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-                if (m_IsHandlingFocusChange)
-                    return m_ApplicationHadFocus;
-#endif
                 return m_Runtime != null ? m_Runtime.isPlayerFocused : Application.isFocused;
             }
         }
@@ -950,6 +930,12 @@ namespace UnityEngine.InputSystem
 
         private void RecreateDevice(InputDevice oldDevice, InternedString newLayout)
         {
+            // Removing the old device can pass .current to another device of its type. The add then does one of the
+            // following:
+            // - If the old device was current, the add makes the new device current.
+            // - Otherwise, the add rule applies: if the new device is all noisy, .current stays on the other device.
+            var wasCurrent = IsLastMadeCurrent(oldDevice, GetTypeOwningCurrent(oldDevice));
+
             // Remove.
             RemoveDevice(oldDevice, keepOnListOfAvailableDevices: true);
 
@@ -978,7 +964,7 @@ namespace UnityEngine.InputSystem
             }
 
             // Re-add.
-            AddDevice(newDevice);
+            AddDevice(newDevice, makeCurrent: wasCurrent);
         }
 
         private void AddAvailableDevicesMatchingDescription(InputDeviceMatcher matcher, InternedString layout)
@@ -1317,7 +1303,7 @@ namespace UnityEngine.InputSystem
 
             ////REVIEW: This was for the XRController leftHand and rightHand getters but these do lookups dynamically now; remove?
             // Usage may affect current device so update.
-            device.MakeCurrent();
+            MakeCurrentIfAutomatic(device);
         }
 
         ////TODO: make sure that no device or control with a '/' in the name can creep into the system
@@ -1385,6 +1371,12 @@ namespace UnityEngine.InputSystem
         }
 
         public void AddDevice(InputDevice device)
+        {
+            AddDevice(device, makeCurrent: false);
+        }
+
+        // makeCurrent: the device replaces one that was current, so it becomes current once, whatever the noise rule says.
+        private void AddDevice(InputDevice device, bool makeCurrent)
         {
             if (device == null)
                 throw new ArgumentNullException(nameof(device));
@@ -1481,7 +1473,11 @@ namespace UnityEngine.InputSystem
             // Make the device current.
             // BEWARE: if this will not happen for whatever reason, you will break Android sensors,
             // as they rely on .current for enabling native backend, see https://fogbugz.unity3d.com/f/cases/1371204/
-            device.MakeCurrent();
+            // A device whose controls are all noisy doesn't take .current from a device of its type that has it.
+            if (makeCurrent)
+                device.MakeCurrent();
+            else
+                MakeCurrentIfAutomatic(device);
 
             // Notify listeners.
             DelegateHelpers.InvokeCallbacksSafe(ref m_DeviceChangeListeners, device, InputDeviceChange.Added, k_InputOnDeviceChangeMarker, "InputSystem.onDeviceChange");
@@ -1628,8 +1624,34 @@ namespace UnityEngine.InputSystem
             // Let listeners know.
             DelegateHelpers.InvokeCallbacksSafe(ref m_DeviceChangeListeners, device, InputDeviceChange.Removed, k_InputOnDeviceChangeMarker, "InputSystem.onDeviceChange");
 
-            // Try setting next device of same type as current
-            InputSystem.GetDevice(device.GetType())?.MakeCurrent();
+            // Try to make the next device of the same type current. The type is the class that owns .current, so,
+            // for example, a Gyroscope replaces a removed AndroidGyroscope.
+            // If the removed device is a sensor that wasn't current, .current stays as it is. The search picks the
+            // most recently updated device, and noise keeps updating sensors, so the search would move .current.
+            var currentType = GetTypeOwningCurrent(device);
+            InputDevice madeCurrent = null;
+            if (!(device is Sensor) || IsLastMadeCurrent(device, currentType))
+            {
+                madeCurrent = InputSystem.GetDevice(currentType);
+                if (madeCurrent != null)
+                {
+                    var madeCurrentOrder = madeCurrent.m_MadeCurrentOrder;
+                    madeCurrent.MakeCurrent();
+                    // An override that skips the base method leaves .current null. Clear the stamps, so that a device
+                    // added later becomes current.
+                    if (madeCurrent.m_MadeCurrentOrder == madeCurrentOrder)
+                        ClearMadeCurrentOrder(currentType);
+                }
+            }
+
+            // A user subclass's own .current goes to the next device of its class, unless the search above
+            // already picked one.
+            if (IsUserClassBelowTypeOwningCurrent(device) && !device.GetType().IsInstanceOfType(madeCurrent))
+            {
+                var next = InputSystem.GetDevice(device.GetType());
+                if (next != null)
+                    MakeCurrentKeepingTypeOwningCurrent(next);
+            }
         }
 
         public void FlushDisconnectedDevices()
@@ -1756,13 +1778,13 @@ namespace UnityEngine.InputSystem
             if (m_DevicesCount == 0)
                 return null;
 
-            var nameOrLayoutLowerCase = nameOrLayout.ToLower();
+            var nameOrLayoutUpperCase = nameOrLayout.ToUpperInvariant();
 
             for (var i = 0; i < m_DevicesCount; ++i)
             {
                 var device = m_Devices[i];
-                if (device.m_Name.ToLower() == nameOrLayoutLowerCase ||
-                    device.m_Layout.ToLower() == nameOrLayoutLowerCase)
+                if (device.m_Name.ToUpper() == nameOrLayoutUpperCase ||
+                    device.m_Layout.ToUpper() == nameOrLayoutUpperCase)
                     return device;
             }
 
@@ -2023,11 +2045,6 @@ namespace UnityEngine.InputSystem
 
             m_ScrollDeltaBehavior = InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms;
 
-            #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-            // Default polling frequency is 60 Hz.
-            m_PollingFrequency = 60;
-            #endif
-
             // Default input event handled policy.
             m_InputEventHandledPolicy = InputEventHandledPolicy.Default;
 
@@ -2053,6 +2070,7 @@ namespace UnityEngine.InputSystem
             RegisterControlLayout("Touch", typeof(TouchControl));
             RegisterControlLayout("TouchPhase", typeof(TouchPhaseControl));
             RegisterControlLayout("TouchPress", typeof(TouchPressControl));
+            RegisterControlLayout("DeviceOrientation", typeof(DeviceOrientationControl));
 
             RegisterControlLayout("Gamepad", typeof(Gamepad)); // Devices.
             RegisterControlLayout("Joystick", typeof(Joystick));
@@ -2064,6 +2082,7 @@ namespace UnityEngine.InputSystem
             RegisterControlLayout("Sensor", typeof(Sensor));
             RegisterControlLayout("Accelerometer", typeof(Accelerometer));
             RegisterControlLayout("Gyroscope", typeof(Gyroscope));
+            RegisterControlLayout("BiasCorrectedGyroscope", typeof(BiasCorrectedGyroscope));
             RegisterControlLayout("GravitySensor", typeof(GravitySensor));
             RegisterControlLayout("AttitudeSensor", typeof(AttitudeSensor));
             RegisterControlLayout("LinearAccelerationSensor", typeof(LinearAccelerationSensor));
@@ -2073,12 +2092,17 @@ namespace UnityEngine.InputSystem
             RegisterControlLayout("HumiditySensor", typeof(HumiditySensor));
             RegisterControlLayout("AmbientTemperatureSensor", typeof(AmbientTemperatureSensor));
             RegisterControlLayout("StepCounter", typeof(StepCounter));
+            RegisterControlLayout("LocationSensor", typeof(LocationSensor));
+            RegisterControlLayout("CompassSensor", typeof(CompassSensor));
+            RegisterControlLayout("DeviceOrientationSensor", typeof(DeviceOrientationSensor));
             RegisterControlLayout("TrackedDevice", typeof(TrackedDevice));
 
             // Precompiled layouts.
+            #if UNITY_EDITOR || !UNITY_WEBGL
             RegisterPrecompiledLayout<FastKeyboard>(FastKeyboard.metadata);
             RegisterPrecompiledLayout<FastTouchscreen>(FastTouchscreen.metadata);
             RegisterPrecompiledLayout<FastMouse>(FastMouse.metadata);
+            #endif
 
             // Register processors.
             processors.AddTypeRegistration("Invert", typeof(InvertProcessor));
@@ -2161,11 +2185,7 @@ namespace UnityEngine.InputSystem
             {
                 var inputSystemAssembly = typeof(InputProcessor).Assembly;
                 var inputSystemName = inputSystemAssembly.GetName().Name;
-#if UNITY_6000_5_OR_NEWER
                 var assemblies = CurrentAssemblies.GetLoadedAssemblies();
-#else
-                var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-#endif
                 foreach (var assembly in assemblies)
                 {
                     try
@@ -2239,11 +2259,9 @@ namespace UnityEngine.InputSystem
             {
                 m_Runtime.onUpdate = null;
                 m_Runtime.onBeforeUpdate = null;
+                m_NativeBeforeUpdateHooked = false;
                 m_Runtime.onDeviceDiscovered = null;
                 m_Runtime.onShouldRunUpdate = null;
-                #if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-                m_Runtime.onPlayerFocusChanged = null;
-                #endif
                 #if UNITY_EDITOR
                 m_Runtime.onPlayerLoopInitialization = null;
                 #endif
@@ -2252,9 +2270,6 @@ namespace UnityEngine.InputSystem
             m_Runtime = runtime;
             m_Runtime.onUpdate = OnUpdate;
             m_Runtime.onDeviceDiscovered = OnNativeDeviceDiscovered;
-            #if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-            m_Runtime.onPlayerFocusChanged = OnFocusChanged;
-            #endif
             m_Runtime.onShouldRunUpdate = ShouldRunUpdate;
             #if UNITY_EDITOR
             m_Runtime.onPlayerLoopInitialization = OnPlayerLoopInitialization;
@@ -2330,9 +2345,7 @@ namespace UnityEngine.InputSystem
                 m_Runtime.onUpdate = null;
                 m_Runtime.onDeviceDiscovered = null;
                 m_Runtime.onBeforeUpdate = null;
-                #if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-                m_Runtime.onPlayerFocusChanged = null;
-                #endif
+                m_NativeBeforeUpdateHooked = false;
                 m_Runtime.onShouldRunUpdate = null;
 
                 if (ReferenceEquals(InputRuntime.s_Instance, m_Runtime))
@@ -2375,9 +2388,6 @@ namespace UnityEngine.InputSystem
 
         // Used by EditorInputControlLayoutCache to determine whether its state is outdated.
         internal int m_LayoutRegistrationVersion;
-        #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-        private float m_PollingFrequency;
-        #endif
         private InputEventHandledPolicy m_InputEventHandledPolicy;
 
         internal InputControlLayout.Collection m_Layouts;
@@ -2397,6 +2407,9 @@ namespace UnityEngine.InputSystem
         internal InputDevice[] m_DisconnectedDevices;
 
         internal InputUpdateType m_UpdateMask; // Which of our update types are enabled.
+        private int m_LastMouseScriptEventsFrame = -1; // Time.frameCount of the last OnMouse event dispatch.
+        private uint m_LastMouseScriptEventsPressStep = uint.MaxValue; // Update step of the last dispatched press.
+        private bool m_PendingMouseScriptEventsPress; // Press processed in a BeforeRender update, not dispatched yet.
         private InputUpdateType m_CurrentUpdate;
         internal InputStateBuffers m_StateBuffers;
 
@@ -2432,16 +2445,6 @@ namespace UnityEngine.InputSystem
         private CallbackArray<Action> m_ActionsChangedListeners;
         private bool m_NativeBeforeUpdateHooked;
         private bool m_HaveDevicesWithStateCallbackReceivers;
-        #if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-        private bool m_DiscardOutOfFocusEvents;
-        private double m_FocusRegainedTime;
-        // These two bools are used for overriding applicationHasFocus which affects gameHasFocus
-        // and thus defaultUpdateType. See comments in defaultUpdateType. While processing the
-        // focus change in the OnFocusChanged method, these are used to temporarily override
-        // those properties.
-        private bool m_IsHandlingFocusChange;
-        private bool m_ApplicationHadFocus;
-        #endif
         private InputEventStream m_InputEventStream;
 
         // We want to sync devices when the editor comes back into focus. Unfortunately, there's no
@@ -2669,10 +2672,7 @@ namespace UnityEngine.InputSystem
                 var control = controls[n];
 
                 // Don't allow controls that hijack state from other controls to set independent noise or dontReset flags.
-                if (control.usesStateFromOtherControl)
-                    continue;
-
-                if (!control.noisy || control.dontReset)
+                if (!control.usesStateFromOtherControl && (!control.noisy || control.dontReset))
                 {
                     ref var stateBlock = ref control.m_StateBlock;
 
@@ -2729,10 +2729,19 @@ namespace UnityEngine.InputSystem
             // See if we have a disconnected device we can revive.
             // NOTE: We do this all the way up here as the first thing before we even parse the JSON descriptor so
             //       if we do have a device we can revive, we can do so without allocating any GC memory.
-            var device = TryMatchDisconnectedDevice(deviceDescriptor);
+            var newCompositeId = InputDeviceDescription.ReadCompositeId(deviceDescriptor);
+            var device = TryTakeDisconnectedDeviceToRevive(deviceDescriptor, newCompositeId);
 
             // Parse description, if need be.
             var description = device?.description ?? InputDeviceDescription.FromJson(deviceDescriptor);
+
+            // A revived device keeps its old description, so give it the reconnected composite's new ID. Do this
+            // before the supported check, so the record of available devices gets the new ID too.
+            if (device != null && newCompositeId != 0 && newCompositeId != device.compositeId)
+            {
+                ChangeCompositeId(device, newCompositeId);
+                description.compositeId = newCompositeId;
+            }
 
             // Add it.
             var markAsRemoved = false;
@@ -2802,6 +2811,45 @@ namespace UnityEngine.InputSystem
             }
         }
 
+        // Gives the revived device the new composite ID, then the other interfaces of its composite, connected or
+        // not, so they stay linked to it. The records of available devices follow, as devices are made from them again.
+        private void ChangeCompositeId(InputDevice revivedDevice, int newCompositeId)
+        {
+            // The revived device is in neither device list now: it left the disconnected list and is not added yet.
+            // The loops below cannot reach it, so it takes its ID here. Else it keeps the old ID while its
+            // sensors take the new one.
+            var oldCompositeId = revivedDevice.compositeId;
+            revivedDevice.m_Description.compositeId = newCompositeId;
+
+            // The platform reused the new ID for another controller's disconnected device, so unlink that device.
+            // It drops to 0 and still matches by its description. It takes its next ID when it comes back.
+            for (var i = 0; i < m_DisconnectedDevicesCount; ++i)
+            {
+                if (m_DisconnectedDevices[i].m_Description.compositeId == newCompositeId)
+                    m_DisconnectedDevices[i].m_Description.compositeId = 0;
+            }
+
+            // A device with no id has no other interfaces to rename.
+            if (oldCompositeId == 0)
+                return;
+
+            for (var i = 0; i < m_DisconnectedDevicesCount; ++i)
+            {
+                if (m_DisconnectedDevices[i].m_Description.compositeId == oldCompositeId)
+                    m_DisconnectedDevices[i].m_Description.compositeId = newCompositeId;
+            }
+            for (var i = 0; i < m_DevicesCount; ++i)
+            {
+                if (m_Devices[i].m_Description.compositeId == oldCompositeId)
+                    m_Devices[i].m_Description.compositeId = newCompositeId;
+            }
+            for (var i = 0; i < m_AvailableDeviceCount; ++i)
+            {
+                if (m_AvailableDevices[i].description.compositeId == oldCompositeId)
+                    m_AvailableDevices[i].description.compositeId = newCompositeId;
+            }
+        }
+
         private JsonParser.JsonString MakeEscapedJsonString(string theString)
         {
             //
@@ -2850,8 +2898,15 @@ namespace UnityEngine.InputSystem
             return jsonStringWithEscapes;
         }
 
-        private InputDevice TryMatchDisconnectedDevice(string deviceDescriptor)
+        // Takes the disconnected device that matches the descriptor out of the disconnected list, so it can be
+        // revived, or returns null. Identical composites match the same descriptor. Prefer a device with the same
+        // composite ID, then one whose composite has no connected interface (a guess), then the first match. With
+        // no ID, the first match wins.
+        private InputDevice TryTakeDisconnectedDeviceToRevive(string deviceDescriptor, int compositeId)
         {
+            var firstMatch = -1;
+            var firstMatchWithNoConnectedInterface = -1;
+            var preferredMatch = -1;
             for (var i = 0; i < m_DisconnectedDevicesCount; ++i)
             {
                 var device = m_DisconnectedDevices[i];
@@ -2873,11 +2928,40 @@ namespace UnityEngine.InputSystem
                 if (!InputDeviceDescription.ComparePropertyToDeviceDescriptor("serial", description.serial, deviceDescriptor))
                     continue;
 
-                ArrayHelpers.EraseAtWithCapacity(m_DisconnectedDevices, ref m_DisconnectedDevicesCount, i);
-                return device;
+                var deviceCompositeId = device.compositeId;
+                if (compositeId == 0 || deviceCompositeId == compositeId)
+                {
+                    preferredMatch = i;
+                    break;
+                }
+                if (firstMatchWithNoConnectedInterface == -1 && !IsAnyDeviceConnectedWithCompositeId(deviceCompositeId))
+                    firstMatchWithNoConnectedInterface = i;
+                if (firstMatch == -1)
+                    firstMatch = i;
             }
 
-            return null;
+            var index = preferredMatch != -1 ? preferredMatch
+                : firstMatchWithNoConnectedInterface != -1 ? firstMatchWithNoConnectedInterface
+                : firstMatch;
+            if (index == -1)
+                return null;
+
+            var match = m_DisconnectedDevices[index];
+            ArrayHelpers.EraseAtWithCapacity(m_DisconnectedDevices, ref m_DisconnectedDevicesCount, index);
+            return match;
+        }
+
+        // True if a connected device has this composite ID. ID 0 means no composite, so it is never connected.
+        private bool IsAnyDeviceConnectedWithCompositeId(int compositeId)
+        {
+            if (compositeId == 0)
+                return false;
+            for (var i = 0; i < m_DevicesCount; ++i)
+            {
+                if (m_Devices[i].compositeId == compositeId)
+                    return true;
+            }
+            return false;
         }
 
         private void InstallBeforeUpdateHookIfNecessary()
@@ -2891,7 +2975,7 @@ namespace UnityEngine.InputSystem
 
         private void RestoreDevicesAfterDomainReloadIfNecessary()
         {
-            #if UNITY_EDITOR && !ENABLE_CORECLR
+            #if UNITY_EDITOR
             if (m_SavedDeviceStates != null)
                 RestoreDevicesAfterDomainReload();
             #endif
@@ -3125,12 +3209,61 @@ namespace UnityEngine.InputSystem
             DelegateHelpers.InvokeCallbacksSafe(ref m_ActionsChangedListeners, k_InputOnActionsChangeMarker, "InputSystem.onActionsChange");
         }
 
-        internal unsafe long ExecuteGlobalCommand<TCommand>(ref TCommand command)
+        /// <summary>
+        /// Sends a command to the engine's system endpoint, which answers questions about the
+        /// platform rather than about any one device.
+        /// </summary>
+        internal unsafe long ExecuteSystemCommand<TCommand>(ref TCommand command)
             where TCommand : struct, IInputDeviceCommandInfo
         {
             var ptr = (InputDeviceCommand*)UnsafeUtility.AddressOf(ref command);
-            // device id is irrelevant as we route it based on fourcc internally
-            return InputRuntime.s_Instance.DeviceCommand(0, ptr);
+            return m_Runtime.DeviceCommand(NativeInputCapabilities.systemDeviceId, ptr);
+        }
+
+        // Platform capabilities can't change while the process runs, so each is queried once. A
+        // failed query caches as Unknown rather than being retried on every read. These are instance
+        // fields rather than statics, so a domain reload or a new test runtime discards the cache.
+        private CapabilityState? m_PenSupported;
+        private CapabilityState? m_MouseSupported;
+        private CapabilityState? m_TouchPressureSupported;
+
+        internal bool IsPenSupported()
+        {
+            if (!m_PenSupported.HasValue)
+            {
+                var command = QueryPenSupportedCommand.Create();
+                m_PenSupported = ExecuteSystemCommand(ref command) >= 0
+                    ? command.isSupported
+                    : CapabilityState.Unknown;
+            }
+
+            return m_PenSupported.Value == CapabilityState.Supported;
+        }
+
+        internal bool IsMouseSupported()
+        {
+            if (!m_MouseSupported.HasValue)
+            {
+                var command = QueryMouseSupportedCommand.Create();
+                m_MouseSupported = ExecuteSystemCommand(ref command) >= 0
+                    ? command.isSupported
+                    : CapabilityState.Unknown;
+            }
+
+            return m_MouseSupported.Value == CapabilityState.Supported;
+        }
+
+        internal bool IsTouchPressureSupported()
+        {
+            if (!m_TouchPressureSupported.HasValue)
+            {
+                var command = QueryTouchPressureSupportedCommand.Create();
+                m_TouchPressureSupported = ExecuteSystemCommand(ref command) >= 0
+                    ? command.isSupported
+                    : CapabilityState.Unknown;
+            }
+
+            return m_TouchPressureSupported.Value == CapabilityState.Supported;
         }
 
         internal void AddAvailableDevicesThatAreNowRecognized()
@@ -3296,7 +3429,7 @@ namespace UnityEngine.InputSystem
                 // Ensure optimized controls are in valid state
                 CheckAllDevicesOptimizedControlsHaveValidState();
 
-                var shouldProcessActionTimeouts = updateType.IsPlayerUpdate() && gameIsPlaying;
+                var shouldProcessTimeouts = ShouldProcessTimeouts(updateType);
 
                 // See if we're supposed to only take events up to a certain time.
                 // NOTE: We do not require the events in the queue to be sorted. Instead, we will walk over
@@ -3310,16 +3443,16 @@ namespace UnityEngine.InputSystem
 
                 var dropStatusEvents = false;
 
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
                 // we exit early as we have no events in the buffer
                 if (eventBuffer.eventCount == 0)
                 {
                     // Normally, we process action timeouts after first processing all events. If we have no
                     // events, we still need to check timeouts.
-                    if (shouldProcessActionTimeouts)
+                    if (shouldProcessTimeouts)
                         m_StateMonitors.ProcessTimeouts();
 
                     InvokeAfterUpdateCallback(updateType);
+                    SendPointerStateForMouseScriptEvents(updateType);
                     m_CurrentUpdate = InputUpdateType.None;
                     return;
                 }
@@ -3327,14 +3460,9 @@ namespace UnityEngine.InputSystem
                 dropStatusEvents = ShouldDropStatusEvents(eventBuffer);
 #endif
 
-#else
-                if (LegacyEarlyOutFromEventProcessing(updateType, ref eventBuffer, ref dropStatusEvents))
-                    return;
-#endif
-
                 ProcessEventBuffer(updateType, ref eventBuffer, currentTime, timesliceEvents, dropStatusEvents);
 
-                if (shouldProcessActionTimeouts)
+                if (shouldProcessTimeouts)
                     m_StateMonitors.ProcessTimeouts();
 
                 FinalizeUpdate(updateType);
@@ -3372,38 +3500,19 @@ namespace UnityEngine.InputSystem
 
                     var currentEventTimeInternal = currentEventReadPtr->internalTime;
                     var currentEventType = currentEventReadPtr->type;
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
 #if UNITY_EDITOR
                     if (SkipEventDueToEditorBehaviour(updateType, currentEventType, dropStatusEvents, currentEventTimeInternal))
                         continue;
 #else
                     // In player builds, drop events if out of focus and not running in background, unless it is a focus event.
-                    if (!gameHasFocus && !m_Runtime.runInBackground && currentEventType != focusEventType)
+                    // Removal and configuration change events should always be processed.
+                    if (!gameHasFocus && !m_Runtime.runInBackground && currentEventType != focusEventType
+                        && currentEventType != DeviceRemoveEvent.Type
+                        && currentEventType != DeviceConfigurationEvent.Type)
                     {
                         m_InputEventStream.Advance(false);
                         continue;
                     }
-#endif
-#else
-#if UNITY_EDITOR
-                    if (dropStatusEvents)
-                    {
-                        // If the type here is a status event, ask advance not to leave the event in the buffer.  Otherwise, leave it there.
-                        if (currentEventType == StateEvent.Type || currentEventType == DeltaStateEvent.Type || currentEventType == IMECompositionEvent.Type)
-                            m_InputEventStream.Advance(false);
-                        else
-                            m_InputEventStream.Advance(true);
-
-                        continue;
-                    }
-
-                    // Decide to skip events based on timing or focus state
-                    if (ShouldDiscardEventInEditor(currentEventType, currentEventTimeInternal, updateType))
-                    {
-                        m_InputEventStream.Advance(false);
-                        continue;
-                    }
-#endif
 #endif
                     // If we're timeslicing, check if the event time is within limits.
                     if (timesliceEvents && currentEventTimeInternal >= currentTime)
@@ -3415,6 +3524,10 @@ namespace UnityEngine.InputSystem
                     // If we can't find the device, ignore the event.
                     if (device == null)
                         device = TryGetDeviceById(currentEventReadPtr->deviceId);
+                    // The engine's IME composition comes from the system device id and goes to the current local keyboard.
+                    if (device == null && currentEventType == IMECompositionEvent.Type
+                        && currentEventReadPtr->deviceId == NativeInputCapabilities.systemDeviceId)
+                        device = CurrentLocalKeyboard();
                     if (device == null && currentEventType != focusEventType)
                     {
                     #if UNITY_EDITOR
@@ -3533,9 +3646,6 @@ namespace UnityEngine.InputSystem
                 m_InputEventStream.CleanUpAfterException();
                 throw;
             }
-#if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-            m_DiscardOutOfFocusEvents = false;
-#endif
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -3599,10 +3709,13 @@ namespace UnityEngine.InputSystem
             //if we dont have focus and the editor behaviour is all input goes to gameview, which is the same behaviour as in a player
             // and we are not allowed to run in the background or the background behaviour is that we reset and disable all devices
             // If out of focus and runInBackground is off and ExactlyAsInPlayer is on, discard input.
+            // Removal and configuration change events should always be processed.
             if (!gameHasFocus
                 && m_Settings.editorInputBehaviorInPlayMode == InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView
                 && (!m_Runtime.runInBackground || m_Settings.backgroundBehavior == InputSettings.BackgroundBehavior.ResetAndDisableAllDevices)
-                && currentEventType != focusEventType)
+                && currentEventType != focusEventType
+                && currentEventType != DeviceRemoveEvent.Type
+                && currentEventType != DeviceConfigurationEvent.Type)
             {
                 m_InputEventStream.Advance(false);
                 return true;
@@ -3776,14 +3889,30 @@ namespace UnityEngine.InputSystem
                     break;
 
                 case DeviceResetEvent.Type:
-                    ResetDevice(device, alsoResetDontResetControls: ((DeviceResetEvent*)currentEventReadPtr)->hardReset);
+                    ResetDevice(device, alsoResetDontResetControls: DeviceResetEvent.IsHardReset(currentEventReadPtr));
                     break;
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
                 case FocusConstants.kEventType:
                     ProcessFocusEvent(currentEventReadPtr);
                     break;
-#endif
             }
+        }
+
+        // A system event belongs to the system that produced it and is delivered only to that system's devices.
+        // Hence never a remote keyboard mirrored from a player.
+        private Keyboard CurrentLocalKeyboard()
+        {
+            var current = Keyboard.current;
+            if (current == null || !current.remote)
+                return current;
+
+            Keyboard latest = null;
+            for (var i = 0; i < m_DevicesCount; ++i)
+            {
+                if (m_Devices[i] is Keyboard keyboard && !keyboard.remote
+                    && (latest == null || keyboard.m_LastUpdateTimeInternal > latest.m_LastUpdateTimeInternal))
+                    latest = keyboard;
+            }
+            return latest;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -3920,7 +4049,6 @@ namespace UnityEngine.InputSystem
                 device, InputDeviceChange.ConfigurationChanged, k_InputOnDeviceChangeMarker, "InputSystem.onDeviceChange");
         }
 
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private unsafe void ProcessFocusEvent(InputEvent* currentEventReadPtr)
         {
@@ -4043,8 +4171,6 @@ namespace UnityEngine.InputSystem
             return (!gameIsPlaying && gameShouldGetInputRegardlessOfFocus && (eventBuffer.sizeInBytes > (100 * 1024)));
         }
 
-#endif // UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void FinalizeUpdate(InputUpdateType updateType)
         {
@@ -4052,15 +4178,63 @@ namespace UnityEngine.InputSystem
             ////       mess in the event buffer
             ////       same goes for events that someone may queue from a change monitor callback
             InvokeAfterUpdateCallback(updateType);
-            //send pointer data to backend for OnMouseEvents
-#if UNITY_INPUTSYSTEM_SUPPORTS_MOUSE_SCRIPT_EVENTS
-            var pointer = Pointer.current;
+            SendPointerStateForMouseScriptEvents(updateType);
+            m_CurrentUpdate = default;
+        }
+
+        /// <summary>
+        /// Sends the current pointer state to the backend so it can dispatch MonoBehaviour OnMouse events.
+        /// </summary>
+        /// <param name="updateType">The update that is being finalized.</param>
+        /// <remarks>
+        /// Dispatches on Dynamic, Fixed and Manual updates; never on Editor or BeforeRender updates. A press that is
+        /// processed in a BeforeRender update (pointer layouts with <c>"beforeRender" : "Update"</c>) is sent with the
+        /// next regular update instead.
+        /// Updates in which the pointer was pressed or released always dispatch, so OnMouseDown, OnMouseUp and
+        /// OnMouseUpAsButton are never dropped. All other updates, with or without input events, dispatch only if
+        /// nothing has been dispatched yet in the current frame. This keeps per-frame callbacks such as OnMouseOver
+        /// and OnMouseDrag firing while the pointer is stationary, at most once per frame, which matches the legacy
+        /// Input Manager in the default Dynamic update mode. In
+        /// <see cref="InputSettings.UpdateMode.ProcessEventsInFixedUpdate"/>, a frame without a fixed step does not
+        /// dispatch.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void SendPointerStateForMouseScriptEvents(InputUpdateType updateType)
+        {
             // Skip during InputUpdateType.Editor: pointer reads the editor state buffer (position (0,0), not pressed),
             // which would emit a spurious release and drop OnMouseUp/OnMouseUpAsButton on the real release.
-            if (pointer != null && pointer.added && gameIsPlaying && updateType != InputUpdateType.Editor)
-                NativeInputSystem.DoSendMouseEvents(pointer.press.isPressed, pointer.press.wasPressedThisFrame, pointer.position.x.value, pointer.position.y.value);
-#endif
-            m_CurrentUpdate = default;
+            if (!gameIsPlaying || updateType == InputUpdateType.Editor)
+                return;
+
+            var pointer = Pointer.current;
+            if (pointer == null || !pointer.added)
+                return;
+
+            var press = pointer.press;
+            var updateStep = InputUpdate.s_UpdateStepCount;
+            var hasUndispatchedPress = press.wasPressedThisFrame && updateStep != m_LastMouseScriptEventsPressStep;
+
+            // Don't dispatch during InputUpdateType.BeforeRender: it runs in addition to the frame's regular update and
+            // does not advance the update step, so a press from the regular update would be sent twice. A press that
+            // BeforeRender itself processed (it consumes the events of BeforeRender-enabled devices) is kept for the
+            // next regular update, where press.wasPressedThisFrame is already false.
+            if (updateType == InputUpdateType.BeforeRender)
+            {
+                if (hasUndispatchedPress)
+                    m_PendingMouseScriptEventsPress = true;
+                return;
+            }
+
+            var pressedThisUpdate = hasUndispatchedPress || m_PendingMouseScriptEventsPress;
+            var frame = Time.frameCount;
+            if (!pressedThisUpdate && !press.wasReleasedThisFrame && frame == m_LastMouseScriptEventsFrame)
+                return;
+            m_LastMouseScriptEventsFrame = frame;
+            m_PendingMouseScriptEventsPress = false;
+            if (press.wasPressedThisFrame)
+                m_LastMouseScriptEventsPressStep = updateStep;
+
+            NativeInputSystem.DoSendMouseEvents(press.isPressed, pressedThisUpdate, pointer.position.x.value, pointer.position.y.value);
         }
 
 #if UNITY_EDITOR
@@ -4106,21 +4280,8 @@ namespace UnityEngine.InputSystem
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool ShouldDiscardEventInEditor(FourCC eventType, double eventTime, InputUpdateType updateType)
         {
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
             // Check if this is an event that occurred during edit mode transition
             return ShouldDiscardEditModeTransitionEvent(eventType, eventTime, updateType);
-#else
-
-            // Check if this is an event that occurred during edit mode transition
-            if (ShouldDiscardEditModeTransitionEvent(eventType, eventTime, updateType))
-                return true;
-
-            // Check if this is an out-of-focus event that should be discarded
-            if (ShouldDiscardOutOfFocusEvent(eventTime))
-                return true;
-
-            return false;
-#endif
         }
 
         /// <summary>
@@ -4146,6 +4307,29 @@ namespace UnityEngine.InputSystem
         }
 
 #endif
+
+        /// <summary>
+        /// Determines whether state monitor and action timeouts should be processed for the given update type.
+        /// </summary>
+        /// <param name="updateType">The current update type</param>
+        /// <returns>True if timeouts should be processed, false otherwise.</returns>
+        /// <remarks>
+        /// Timeouts are skipped during <see cref="InputUpdateType.BeforeRender"/> to minimize work during the
+        /// render preparation phase and ensure consistent timeout timing regardless of whether before-render
+        /// devices are present.
+        /// </remarks>
+        /// <seealso cref="InputManagerStateMonitors.ProcessTimeouts"/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        bool ShouldProcessTimeouts(InputUpdateType updateType)
+        {
+            // Skip when InputUpdateType.BeforeRender to avoid altering the typical update period when timeouts are processed
+            // just because a device that has before-render updates enabled is added to the system.
+            // Otherwise, users who poll in Update() would potentially miss action phase changes if the timeout
+            // occurs during the later BeforeRender period since methods like InputAction.WasPerformedThisFrame would be
+            // reset by the next Update().
+            // (ISX-2898) (ISX-2897): This exception may not be necessary once those issues are addressed.
+            return updateType.IsPlayerUpdate() && updateType != InputUpdateType.BeforeRender && gameIsPlaying;
+        }
 
         bool AreMaximumEventBytesPerUpdateExceeded(uint totalEventBytesProcessed)
         {
@@ -4499,7 +4683,7 @@ namespace UnityEngine.InputSystem
 
         // Stuff everything that we want to survive a domain reload into
         // a m_SerializedState.
-        #if DEBUG
+        #if UNITY_EDITOR || UNITY_INCLUDE_TESTS
         [Serializable]
         internal struct DeviceState
         {
@@ -4545,7 +4729,6 @@ namespace UnityEngine.InputSystem
         internal struct SerializedState
         {
             public int layoutRegistrationVersion;
-            public float pollingFrequency;
             public InputEventHandledPolicy inputEventHandledPolicy;
             public DeviceState[] devices;
             public AvailableDevice[] availableDevices;
@@ -4559,6 +4742,11 @@ namespace UnityEngine.InputSystem
 
             #if UNITY_ANALYTICS || UNITY_EDITOR
             public bool haveSentStartupAnalytics;
+            #endif
+
+            #if UNITY_EDITOR
+            public double exitEditModeTime;
+            public double enterPlayModeTime;
             #endif
         }
 
@@ -4591,9 +4779,6 @@ namespace UnityEngine.InputSystem
             return new SerializedState
             {
                 layoutRegistrationVersion = m_LayoutRegistrationVersion,
-                #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-                pollingFrequency = m_PollingFrequency,
-                #endif
                 inputEventHandledPolicy =  m_InputEventHandledPolicy,
                 devices = deviceArray,
                 availableDevices = m_AvailableDevices?.Take(m_AvailableDeviceCount).ToArray(),
@@ -4608,6 +4793,11 @@ namespace UnityEngine.InputSystem
                 #if UNITY_ANALYTICS || UNITY_EDITOR
                 haveSentStartupAnalytics = m_HaveSentStartupAnalytics,
                 #endif
+
+                #if UNITY_EDITOR
+                exitEditModeTime = m_ExitEditModeTime,
+                enterPlayModeTime = m_EnterPlayModeTime,
+                #endif
             };
         }
 
@@ -4618,9 +4808,6 @@ namespace UnityEngine.InputSystem
             updateMask = state.updateMask;
             scrollDeltaBehavior = state.scrollDeltaBehavior;
             m_Metrics = state.metrics;
-            #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-            m_PollingFrequency = state.pollingFrequency;
-            #endif
             m_InputEventHandledPolicy = state.inputEventHandledPolicy;
 
             // Cached settings might be null if the ScriptableObject was destroyed; create new default instance in this case.
@@ -4643,6 +4830,11 @@ namespace UnityEngine.InputSystem
             m_HaveSentStartupAnalytics = state.haveSentStartupAnalytics;
             #endif
 
+            #if UNITY_EDITOR
+            m_ExitEditModeTime = state.exitEditModeTime;
+            m_EnterPlayModeTime = state.enterPlayModeTime;
+            #endif
+
             ////REVIEW: instead of accessing globals here, we could move this to when we re-create devices
 
             // Update state.
@@ -4653,7 +4845,6 @@ namespace UnityEngine.InputSystem
         internal DeviceState[] m_SavedDeviceStates;
         internal AvailableDevice[] m_SavedAvailableDevices;
 
-#if !ENABLE_CORECLR
         /// <summary>
         /// Recreate devices based on the devices we had before a domain reload.
         /// </summary>
@@ -4758,8 +4949,6 @@ namespace UnityEngine.InputSystem
             }
         }
 
-#endif // !ENABLE_CORECLR
-
         // We have two general types of devices we need to care about when recreating devices
         // after domain reloads:
         //
@@ -4813,6 +5002,6 @@ namespace UnityEngine.InputSystem
             return true;
         }
 
-#endif // DEBUG
+#endif // UNITY_EDITOR || UNITY_INCLUDE_TESTS
     }
 }

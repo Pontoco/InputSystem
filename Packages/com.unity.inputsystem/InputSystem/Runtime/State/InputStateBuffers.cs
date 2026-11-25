@@ -32,24 +32,29 @@ namespace UnityEngine.InputSystem.LowLevel
         public uint sizePerBuffer;
         public uint totalSize;
 
+        // The buffers below are raw unmanaged allocations recreated every session
+        // (see AllocateAll/FreeAll/MigrateAll). They are runtime-only and must never
+        // enter the managed serialization graph: a pointer cannot survive a domain
+        // reload, and serializing it crashes the CoreCLR type-tree walk (ISX-2679).
+
         /// <summary>
         /// Buffer that has state for each device initialized with default values.
         /// </summary>
-        public void* defaultStateBuffer;
+        [NonSerialized] public void* defaultStateBuffer;
 
         /// <summary>
         /// Buffer that contains a bit mask that masks out all noisy controls.
         /// </summary>
-        public void* noiseMaskBuffer;
+        [NonSerialized] public void* noiseMaskBuffer;
 
         /// <summary>
         /// Buffer that contains a bit mask that masks out all dontReset controls.
         /// </summary>
-        public void* resetMaskBuffer;
+        [NonSerialized] public void* resetMaskBuffer;
 
         // Secretly we perform only a single allocation.
         // This allocation also contains the device-to-state mappings.
-        private void* m_AllBuffers;
+        [NonSerialized] private void* m_AllBuffers;
 
         // Contains information about a double buffer setup.
         [Serializable]
@@ -60,7 +65,8 @@ namespace UnityEngine.InputSystem.LowLevel
             // front and back buffer. Mapping is [deviceIndex*2] is front
             // buffer and [deviceIndex*2+1] is back buffer. Each device
             // has its buffers swapped individually with SwapDeviceBuffers().
-            public void** deviceToBufferMapping;
+            // Runtime-only unmanaged pointer table; never serialize (see note above; ISX-2679).
+            [NonSerialized] public void** deviceToBufferMapping;
             public int deviceCount;
 
             public bool valid => deviceToBufferMapping != null;
@@ -330,7 +336,7 @@ namespace UnityEngine.InputSystem.LowLevel
                 // NOTE: This also means that device indices of
                 if (device.m_StateBlock.byteOffset == InputStateBlock.InvalidOffset)
                 {
-                    #if DEBUG
+                    #if UNITY_ENABLE_CHECKS
                     for (var n = i + 1; n < deviceCount; ++n)
                         Debug.Assert(devices[n].m_StateBlock.byteOffset == InputStateBlock.InvalidOffset,
                             "New devices must be appended to the array; found an old device coming in the array after a newly added device");

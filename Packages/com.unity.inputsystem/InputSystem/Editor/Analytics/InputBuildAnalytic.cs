@@ -11,10 +11,8 @@ namespace UnityEngine.InputSystem.Editor
     /// <summary>
     /// Analytics for tracking Player Input component user engagement in the editor.
     /// </summary>
-#if UNITY_2023_2_OR_NEWER
     [UnityEngine.Analytics.AnalyticInfo(eventName: kEventName, maxEventsPerHour: kMaxEventsPerHour,
         maxNumberOfElements: kMaxNumberOfElements, vendorKey: UnityEngine.InputSystem.InputAnalytics.kVendorKey)]
-#endif // UNITY_2023_2_OR_NEWER
     internal class InputBuildAnalytic : UnityEngine.InputSystem.InputAnalytics.IInputAnalytic
     {
         public const string kEventName = "input_build_completed";
@@ -31,11 +29,7 @@ namespace UnityEngine.InputSystem.Editor
         public InputAnalytics.InputAnalyticInfo info =>
             new InputAnalytics.InputAnalyticInfo(kEventName, kMaxEventsPerHour, kMaxNumberOfElements);
 
-#if UNITY_2023_2_OR_NEWER
         public bool TryGatherData(out UnityEngine.Analytics.IAnalytic.IData data, out Exception error)
-#else
-        public bool TryGatherData(out InputAnalytics.IInputAnalyticData data, out Exception error)
-#endif
         {
             InputSettings defaultSettings = null;
             try

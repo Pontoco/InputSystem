@@ -5,9 +5,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.InputSystem.Utilities;
 using UnityEngine.UIElements;
-#if UNITY_6000_5_OR_NEWER
 using UnityEngine.Assemblies;
-#endif
 
 ////REVIEW: generalize this to something beyond just parameters?
 
@@ -53,11 +51,7 @@ namespace UnityEngine.InputSystem.Editor
             if (s_TypeLookupCache == null)
             {
                 s_TypeLookupCache = new Dictionary<Type, Type>();
-#if UNITY_6000_5_OR_NEWER
                 foreach (var assembly in CurrentAssemblies.GetLoadedAssemblies())
-#else
-                foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-#endif
                 {
                     foreach (var typeInfo in assembly.DefinedTypes)
                     {
@@ -106,7 +100,7 @@ namespace UnityEngine.InputSystem.Editor
     /// public class QuantizeProcessorEditor : InputParameterEditor&lt;QuantizeProcessor&gt;
     /// {
     ///     // You can put initialization logic in OnEnable, if you need it.
-    ///     public override void OnEnable()
+    ///     protected override void OnEnable()
     ///     {
     ///         // Use the 'target' property to access the QuantizeProcessor instance.
     ///     }
@@ -210,11 +204,11 @@ namespace UnityEngine.InputSystem.Editor
                 m_GetValue = getValue;
                 m_SetValue = setValue;
                 m_GetDefaultValue = getDefaultValue;
-                m_ToggleLabel = EditorGUIUtility.TrTextContent("Default",
+                m_ToggleLabel = L10n.TextContent("Default",
                     defaultComesFromInputSettings
                     ? $"If enabled, the default {label.ToLowerInvariant()} configured globally in the input settings is used. See Edit >> Project Settings... >> Input (NEW)."
-                    : "If enabled, the default value is used.");
-                m_ValueLabel = EditorGUIUtility.TrTextContent(label, tooltip);
+                    : "If enabled, the default value is used.", null, null);
+                m_ValueLabel = L10n.TextContent(label, tooltip, null, null);
                 m_DefaultInitializedValue = defaultInitializedValue;
                 m_UseDefaultValue = Mathf.Approximately(getValue(), defaultInitializedValue);
                 m_DefaultComesFromInputSettings = defaultComesFromInputSettings;
@@ -238,7 +232,7 @@ namespace UnityEngine.InputSystem.Editor
                 var buttonContainer = new VisualElement { style = { flexDirection = FlexDirection.RowReverse } };
                 var openInputSettingsButton = new Button(InputSettingsProvider.Open)
                 {
-                    text = EditorGUIUtility.TrTextContent("Open Input Settings").text
+                    text = L10n.TextContent("Open Input Settings", null, null, null).text
                 };
                 openInputSettingsButton.AddToClassList("open-settings-button");
                 buttonContainer.Add(openInputSettingsButton);
@@ -259,8 +253,8 @@ namespace UnityEngine.InputSystem.Editor
                         foreach (var n in namesInUse)
                             quotedNames.Add($"\"{n}\"");
                         var combinedNames = string.Join(", ", quotedNames);
-                        helpBox.text = EditorGUIUtility.TrTextContent(
-                            $"Uses {combinedNames} set in Input System Package Settings.").text;
+                        helpBox.text = L10n.TextContent(
+                            $"Uses {combinedNames} set in Input System Package Settings.", null, null, null).text;
                         footerContainer.style.display = DisplayStyle.Flex;
                     }
                     else

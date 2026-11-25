@@ -92,7 +92,7 @@ namespace UnityEngine.InputSystem.LowLevel
             var statePtr = (byte*)control.currentStatePtr + (int)stateOffset;
             var eventSize = InputEvent.kBaseEventSize + sizeof(int) * 2 + stateSize;
 
-            var buffer = new NativeArray<byte>((int)eventSize.AlignToMultipleOf(4), allocator);
+            var buffer = new NativeArray<byte>((int)eventSize.AlignToMultipleOf(InputEvent.kAlignment), allocator);
             var stateEventPtr = (DeltaStateEvent*)buffer.GetUnsafePtr();
 
             stateEventPtr->baseEvent = new InputEvent(Type, (int)eventSize, device.deviceId, InputRuntime.s_Instance.currentTime);

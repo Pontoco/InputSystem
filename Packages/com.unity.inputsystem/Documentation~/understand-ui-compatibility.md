@@ -38,15 +38,11 @@ If you employ `EventSystem.SetUITookitEventSystemOverride`, this default mechani
 
 A pointer click and a gamepad submit action are distinct at the event level in UI Toolkit. For example, the following script does not invoke the handler when the button is "clicked" with the gamepad (a `NavigationSubmitEvent` and not a `ClickEvent`):
 
- ```CSharp
- button.RegisterCallback<ClickEvent>(_ => ButtonWasClicked());
- ```
+[!code-cs[clickEventOnly](../DocCodeSamples.Tests/UnderstandUiCompatibility.cs#clickEventOnly)]
 
 However, the following script invokes the handler in both cases:
 
- ```CSharp
- button.clicked += () => ButtonWasClicked();
- ```
+[!code-cs[clickedAction](../DocCodeSamples.Tests/UnderstandUiCompatibility.cs#clickedAction)]
 
 ### UI Toolkit XR support
 XR ([tracked-type input](supported-ui-input-types-tracked.md)) is not yet supported in combination with UI Toolkit. This means that you cannot use devices such as VR controllers to operate interfaces created with UI Toolkit.

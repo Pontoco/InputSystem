@@ -4,7 +4,7 @@ uid: input-system-bind-touch-input
 
 # Bind touch input to an action
 
-You can use touch input with [Actions](actions.md), like any other pointer device. To use actions with touch devices:
+You can use touch input with [Actions](Actions.md), like any other pointer device. To use actions with touch devices:
 
 * Associate [bindings](bindings.md) to the [pointer controls available in the `Pointer` class](xref:UnityEngine.InputSystem.Pointer). For example, `<Pointer>/press` or `<Pointer>/delta`.
 

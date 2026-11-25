@@ -14,12 +14,180 @@ namespace UnityEngine.InputSystem.Editor
         Rebuild,
     }
 
+    /// <summary>
+    /// Identifies the elements that the index based selection in <see cref="InputActionsEditorState"/> points at,
+    /// so that the selection can be recovered after the asset is modified outside of <see cref="StateContainer.Dispatch"/>.
+    /// </summary>
+    internal readonly struct SelectionAnchor
+    {
+        private readonly Guid m_ActionMapId;
+        private readonly Guid m_ActionId;
+        private readonly Guid m_BindingId;
+        private readonly Guid m_BindingActionId;
+        private readonly int m_ActionMapIndex;
+        private readonly int m_ActionIndex;
+        private readonly int m_BindingIndex;
+        private readonly int m_BindingActionIndex;
+        private readonly Guid[] m_ActionIds;
+
+        private SelectionAnchor(
+            Guid actionMapId, int actionMapIndex,
+            Guid actionId, int actionIndex,
+            Guid bindingId, int bindingIndex,
+            Guid bindingActionId, int bindingActionIndex,
+            Guid[] actionIds)
+        {
+            m_ActionMapId = actionMapId;
+            m_ActionMapIndex = actionMapIndex;
+            m_ActionId = actionId;
+            m_ActionIndex = actionIndex;
+            m_BindingId = bindingId;
+            m_BindingIndex = bindingIndex;
+            m_BindingActionId = bindingActionId;
+            m_BindingActionIndex = bindingActionIndex;
+            m_ActionIds = actionIds;
+        }
+
+        public static SelectionAnchor Capture(InputActionsEditorState state)
+        {
+            var actionMap = Selectors.GetSelectedActionMap(state);
+            if (actionMap == null)
+                return default;
+
+            var action = Selectors.GetSelectedAction(state);
+            var binding = state.selectionType == SelectionType.Binding ? Selectors.GetSelectedBinding(state) : null;
+
+            // selectedActionIndex is not updated when a binding is selected, so anchor the binding's own action separately.
+            var bindingAction = binding.HasValue ? Selectors.GetRelatedInputAction(state) : null;
+
+            return new SelectionAnchor(
+                GetId(actionMap.Value.wrappedProperty), state.selectedActionMapIndex,
+                GetId(action?.wrappedProperty), state.selectedActionIndex,
+                GetId(binding?.wrappedProperty), state.selectedBindingIndex,
+                GetId(bindingAction?.wrappedProperty), bindingAction?.wrappedProperty.GetIndexOfArrayElement() ?? -1,
+                GetIds(actionMap.Value.wrappedProperty.FindPropertyRelative(nameof(InputActionMap.m_Actions))));
+        }
+
+        public InputActionsEditorState Resolve(InputActionsEditorState state)
+        {
+            var actionMaps = state.serializedObject?.FindProperty(nameof(InputActionAsset.m_ActionMaps));
+            if (actionMaps == null || m_ActionMapId == Guid.Empty)
+                return state;
+
+            var actionMapIndex = GetIndex(actionMaps, m_ActionMapId);
+            if (actionMapIndex < 0)
+            {
+                // The anchored action map is gone, so fall back to the map that preceded it.
+                if (actionMaps.arraySize == 0)
+                    return state.With(selectedActionMapIndex: -1, selectedActionIndex: -1, selectedBindingIndex: -1, selectionType: SelectionType.None);
+                return state.SelectActionMap(GetFallbackIndex(m_ActionMapIndex, actionMaps.arraySize));
+            }
+
+            var actionMap = actionMaps.GetArrayElementAtIndex(actionMapIndex);
+            var actions = actionMap.FindPropertyRelative(nameof(InputActionMap.m_Actions));
+            var newState = state.With(selectedActionMapIndex: actionMapIndex);
+            var actionIndex = GetIndex(actions, m_ActionId);
+            if (actionIndex >= 0)
+                newState = newState.With(selectedActionIndex: actionIndex);
+
+            // An action brought back by undo or redo, such as a deleted action, takes the selection.
+            var restoredActionIndex = GetSingleNewIndex(actions, m_ActionIds);
+            if (restoredActionIndex >= 0)
+                return newState.SelectAction(restoredActionIndex);
+
+            switch (state.selectionType)
+            {
+                case SelectionType.Binding:
+                    return ResolveBinding(newState, actionMap, actions);
+
+                case SelectionType.Action:
+                    // The anchored action is gone, so fall back to the action that preceded it.
+                    if (actionIndex < 0 && m_ActionId != Guid.Empty)
+                        return newState.SelectAction(GetFallbackIndex(m_ActionIndex, actions.arraySize));
+                    return newState;
+
+                default:
+                    return newState;
+            }
+        }
+
+        private InputActionsEditorState ResolveBinding(InputActionsEditorState state, SerializedProperty actionMap, SerializedProperty actions)
+        {
+            var bindings = actionMap.FindPropertyRelative(nameof(InputActionMap.m_Bindings));
+            var bindingIndex = GetIndex(bindings, m_BindingId);
+            if (bindingIndex >= 0)
+                return state.SelectBinding(bindingIndex);
+            if (m_BindingId == Guid.Empty)
+                return state;
+
+            // The anchored binding is gone. If its action is gone too, fall back to the action that preceded it.
+            var bindingActionIndex = GetIndex(actions, m_BindingActionId);
+            if (bindingActionIndex < 0)
+                return state.SelectAction(GetFallbackIndex(m_BindingActionIndex, actions.arraySize));
+
+            // Otherwise fall back to the closest preceding binding of the same action.
+            var actionName = actions.GetArrayElementAtIndex(bindingActionIndex)
+                .FindPropertyRelative(nameof(InputAction.m_Name)).stringValue;
+            for (var i = 0; i < bindings.arraySize; ++i)
+            {
+                if (bindings.GetArrayElementAtIndex(i).FindPropertyRelative("m_Action").stringValue != actionName)
+                    continue;
+                if (bindingIndex >= 0 && i >= m_BindingIndex)
+                    break;
+                bindingIndex = i;
+            }
+
+            if (bindingIndex < 0)
+                return state.SelectAction(bindingActionIndex);
+            if (new SerializedInputBinding(bindings.GetArrayElementAtIndex(bindingIndex)).isPartOfComposite)
+                bindingIndex = InputActionSerializationHelpers.GetCompositeStartIndex(bindings, bindingIndex);
+            return state.SelectBinding(bindingIndex);
+        }
+
+        private static int GetIndex(SerializedProperty arrayProperty, Guid id)
+        {
+            return id == Guid.Empty ? -1 : InputActionSerializationHelpers.GetIndex(arrayProperty, id);
+        }
+
+        private static Guid[] GetIds(SerializedProperty arrayProperty)
+        {
+            var ids = new Guid[arrayProperty.arraySize];
+            for (var i = 0; i < ids.Length; ++i)
+                ids[i] = GetId(arrayProperty.GetArrayElementAtIndex(i));
+            return ids;
+        }
+
+        private static int GetSingleNewIndex(SerializedProperty arrayProperty, Guid[] previousIds)
+        {
+            if (previousIds == null || arrayProperty.arraySize != previousIds.Length + 1)
+                return -1;
+
+            for (var i = 0; i < arrayProperty.arraySize; ++i)
+            {
+                if (Array.IndexOf(previousIds, GetId(arrayProperty.GetArrayElementAtIndex(i))) < 0)
+                    return i;
+            }
+            return -1;
+        }
+
+        private static int GetFallbackIndex(int previousIndex, int count)
+        {
+            return count > 0 ? Math.Clamp(previousIndex - 1, 0, count - 1) : -1;
+        }
+
+        private static Guid GetId(SerializedProperty element)
+        {
+            return element != null ? InputActionSerializationHelpers.GetId(element) : Guid.Empty;
+        }
+    }
+
     internal class StateContainer
     {
         public event Action<InputActionsEditorState, UIRebuildMode> StateChanged;
 
         private VisualElement m_RootVisualElement;
         private InputActionsEditorState m_State;
+        private SelectionAnchor m_SelectionAnchor;
         public readonly string assetGUID;
 
         public StateContainer(InputActionsEditorState initialState, string assetGUID)
@@ -34,6 +202,7 @@ namespace UnityEngine.InputSystem.Editor
                 throw new ArgumentNullException(nameof(command));
 
             m_State = command(m_State);
+            m_SelectionAnchor = SelectionAnchor.Capture(m_State);
 
             // why not just invoke the state changed event immediately you ask? The Dispatch method might have
             // been called from inside a UI element event handler and if we raised the event immediately, a view
@@ -58,10 +227,14 @@ namespace UnityEngine.InputSystem.Editor
             // Using a root element from the settings window would not enable the tracking callback to be destroyed or garbage collected.
 
             m_RootVisualElement = rootVisualElement;
+            m_SelectionAnchor = SelectionAnchor.Capture(m_State);
 
             m_RootVisualElement.Unbind();
             m_RootVisualElement.TrackSerializedObjectValue(m_State.serializedObject, so =>
             {
+                // Changes made outside of Dispatch, such as undo and redo, leave the selection indices pointing at whatever moved into those slots.
+                m_State = m_SelectionAnchor.Resolve(m_State);
+                m_SelectionAnchor = SelectionAnchor.Capture(m_State);
                 StateChanged?.Invoke(m_State, UIRebuildMode.Rebuild);
             });
             StateChanged?.Invoke(m_State, UIRebuildMode.Rebuild);

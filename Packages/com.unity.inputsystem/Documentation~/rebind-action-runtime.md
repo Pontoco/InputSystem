@@ -14,13 +14,7 @@ To allow users to choose their own bindings interactively, use the  [`InputActio
 > [!IMPORTANT]
 > You must dispose of [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) instances with `Dispose()`, so that they don't leak memory on the unmanaged memory heap.
 
-```C#
-    void RemapButtonClicked(InputAction actionToRebind)
-    {
-        var rebindOperation = actionToRebind
-            .PerformInteractiveRebinding().Start();
-    }
-```
+[!code-cs[remapButtonClicked](../DocCodeSamples.Tests/InteractiveRebinding.cs#remapButtonClicked)]
 
 The [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) API is highly configurable to match your needs. For example, you can:
 

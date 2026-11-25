@@ -14,6 +14,6 @@ Keyboard devices are those with a set of keys for input, represented by the `Key
 ## Additional resources
 
 - [Devices](devices.md)
-- [Actions](actions.md)
+- [Actions](Actions.md)
 - [Navigation input UI support](supported-ui-input-types-navigation.md)
 - [Responding to input](respond-to-input.md)

@@ -1231,17 +1231,25 @@ namespace UnityEngine.InputSystem
         }
 
         /// <summary>
-        /// Sets the cursor position for IME composition dialogs.  Units are from the upper left, in pixels, moving down and to the right.
+        /// Sets the screen position of the cursor that IME composition windows are anchored to.
         /// </summary>
         /// <remarks>
-        /// Some languages use complex input methods which involve opening windows to insert characters.
-        /// Typically, this is not desirable while playing a game, as games may just interpret key strokes as game input, not as text.
+        /// Use this method to place the Input Method Editor (IME) composition window next to the text that the user is editing.
         ///
-        /// See <see cref="Keyboard.SetIMEEnabled"/> for turning IME on/off
+        /// The origin and units of the position depend on the platform and the view:
+        ///
+        /// * Windows and Linux: the origin is the upper-left corner of the window, and y increases downward.
+        /// * macOS Player and Game view: the origin is the lower-left corner of the window, y increases upward, and
+        ///   units are screen pixels. This is the same convention as <see cref="Pointer.position"/> in the Player.
+        /// * Other macOS Editor windows: the origin is the upper-left corner of the window, y increases downward,
+        ///   and units are GUI points, the same as IMGUI coordinates.
+        ///
+        /// To place the IME window consistently in the Player and the Game view, convert screen-space positions to an
+        /// upper-left origin on every platform except macOS, for example with <c>Screen.height - y</c>.
+        ///
+        /// See <see cref="Keyboard.SetIMEEnabled"/> to turn IME on or off.
         /// </remarks>
-        /// <param name="position">
-        ///     A Vector2 of the IME cursor position to set.
-        /// </param>
+        /// <param name="position">The IME cursor position, in screen pixels.</param>
         /// <example>
         /// <code>
         /// using UnityEngine;
@@ -1249,15 +1257,16 @@ namespace UnityEngine.InputSystem
         ///
         /// public class KeyboardUtils : MonoBehaviour
         /// {
-        ///     private Vector2 cursorPosition;
-        ///
-        ///     void Update ()
+        ///     void Update()
         ///     {
-        ///         // Set the IME cursor position to the mouse position
-        ///         var x = Mouse.current.position.x.ReadValue();
-        ///         var y = Mouse.current.position.y.ReadValue();
-        ///         cursorPosition = new Vector2(x, y);
-        ///         Keyboard.current.SetIMECursorPosition(cursorPosition);
+        ///         // Place the IME window at the mouse position.
+        ///         // Mouse positions have a lower-left origin, so flip y on platforms that use an upper-left origin.
+        ///         // In the Editor, this check applies to the Game view only.
+        ///         var position = Mouse.current.position.ReadValue();
+        ///         if (Application.platform != RuntimePlatform.OSXPlayer &amp;&amp;
+        ///             Application.platform != RuntimePlatform.OSXEditor)
+        ///             position.y = Screen.height - position.y;
+        ///         Keyboard.current.SetIMECursorPosition(position);
         ///     }
         /// }
         /// </code>

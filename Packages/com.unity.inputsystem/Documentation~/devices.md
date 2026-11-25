@@ -25,5 +25,5 @@ Learn about supported input devices and their unique features in this section.
 
 - [Setting up input](setting-up-input.md)
 - [Responding to input](respond-to-input.md)
-- [Layouts](layouts.md)
+- [Layouts](Layouts.md)
 - [Debug a device](debug-device.md)

@@ -10,17 +10,17 @@ Use actions, action assets, and the Input Actions Editor to define what input me
 
 | **Topic** | **Description** |
 | :--- | :--- |
-| **[Actions](actions.md)** | Separate input purpose from device controls and connect them with bindings. |
+| **[Actions](Actions.md)** | Separate input purpose from device controls and connect them with bindings. |
 | **[Input action assets](action-assets.md)** | Store actions, bindings, action maps, and control schemes in Input action assets. |
 | **[Create action maps](create-edit-delete-action-maps.md)** | Group actions for different input scenarios such as gameplay and UI. |
 | **[Create, edit, and delete actions](create-edit-delete-actions.md)** | Create and manage actions in the Input Actions Editor. |
 | **[Configure actions](configure-actions.md)** | Set up action types, bindings, controls, schemes, interactions, and processors. |
 | **[Input Actions Editor references](actions-editor.md)** | Reference for the Actions Editor window and property panels. |
-| **[Configure input from code](configure-input-from-code.md)** | Define actions, bindings, and maps in script without relying on asset-only setup. |
+| **[Input configuration in code](configure-input-from-code.md)** | Create, load, and configure actions and bindings in scripts instead of in the Input Actions Editor. |
 
 ## Additional resources
 
 - [Respond to input](respond-to-input.md)
-- [Using the Actions Workflow](using-actions-workflow.md)
+- [Actions workflow](using-actions-workflow.md)
 - [Devices](devices.md)
 - [The Player Input component](player-input-component.md)

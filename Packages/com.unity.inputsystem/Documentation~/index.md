@@ -10,13 +10,13 @@ The **Input System** allows your users to control your game or app using a devic
 
 Unity supports input through two systems:
 
-- The [Input Manager](https://docs.unity3d.com/Manual/class-InputManager.html), documented in the main Unity manual. This system is available for backward compatibility. For new projects, use the Input System.
+- The [Input Manager](https://docs.unity3d.com/Manual/class-InputManager.html), documented in the main Unity manual. The Input Manager is deprecated and will be removed in a future version of Unity. It remains available for backward compatibility. For new projects, use the Input System. To update an existing project, refer to [Migrate from the old input system](migrate-from-old-input-system.md).
 - The Input System package described in this documentation. This is a more flexible system than the Input Manager and replaces it for new projects.
 
-The Unity Editor 6.7 and newer installs the Input System package for projects created from some of the template. For empty projects and for older versions of the Editor, please install the package [using the Package Manager](Installation.md).
+In Unity 6.7 and later, the Input System is a core package. Projects that you create from a template include it, but empty projects don't. In Unity 6.1 to 6.6, projects that you create from some templates include the package. If your project doesn't include the package, [install it with the Package Manager](Installation.md).
 
 > [!TIP]
-> During the installation process for the **Input System** package, the installer offers to automatically deactivate the older built-in system.
+> During the installation process for the **Input System** package, the installer offers to automatically deactivate the older built-in system. To switch back ends later, refer to [Select a back end](Installation.md#select-a-back-end).
 
 To get started, refer to the [Workflows](Workflows.md) section to decide how to use the Input System:
 

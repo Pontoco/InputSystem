@@ -328,13 +328,30 @@ namespace UnityEngine.InputSystem.Editor
                 InputInteraction.GetValueType);
         }
 
+        // Composite parts read their own controls (e.g. Axis for 2DVector), not the action's control type
+        public static string GetExpectedControlType(SerializedInputAction? inputAction, SerializedInputBinding? inputBinding)
+        {
+            if (inputBinding.HasValue && inputBinding.Value.isPartOfComposite &&
+                !string.IsNullOrEmpty(inputBinding.Value.compositePath) && !string.IsNullOrEmpty(inputBinding.Value.name))
+            {
+                var compositeName = NameAndParameters.Parse(inputBinding.Value.compositePath).name;
+                var partLayout = InputBindingComposite.GetExpectedControlLayoutName(compositeName, inputBinding.Value.name);
+                if (!string.IsNullOrEmpty(partLayout))
+                    return partLayout;
+            }
+
+            return inputAction?.expectedControlType;
+        }
+
         public static IEnumerable<ParameterListView> GetProcessorsAsParameterListViews(InputActionsEditorState state, SerializedInputAction? inputAction)
         {
             var processors = string.Empty;
             Type expectedValueType = null;
 
-            if (inputAction.HasValue && !string.IsNullOrEmpty(inputAction.Value.expectedControlType))
-                expectedValueType = EditorInputControlLayoutCache.GetValueType(inputAction.Value.expectedControlType);
+            var selectedBinding = state.selectionType == SelectionType.Binding ? GetSelectedBinding(state) : null;
+            var expectedControlType = GetExpectedControlType(inputAction, selectedBinding);
+            if (!string.IsNullOrEmpty(expectedControlType))
+                expectedValueType = EditorInputControlLayoutCache.GetValueType(expectedControlType);
 
             if (inputAction.HasValue && state.selectionType == SelectionType.Action)
                 processors = inputAction.Value.processors;

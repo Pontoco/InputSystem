@@ -10,7 +10,7 @@ To apply Interactions to individual bindings, refer to [Apply Interactions to bi
 
 If you apply Interactions to both an Action and its bindings, then the effect is the same as if the Action's Interactions are on the list of Interactions on each of the bindings. This means that the Input System applies the binding's Interactions first, and then the Action's Interactions.
 
-## Apply Interactions to Actions in the Editor
+## Apply interactions to actions in the Editor
 
 To apply interactions in the Input Action Editor:
 
@@ -19,10 +19,8 @@ To apply interactions in the Input Action Editor:
 1. Select an Interaction type to add an Interaction instance of that type. The Interaction now appears in the __Interactions__ foldout.
 1. If the Interaction has any parameters, you can edit them at this stage.
 
-## Apply Interactions to Actions in code
+## Apply interactions to actions in code
 
 If you create your Actions in code, you can add Interactions like this:
 
-```CSharp
-var Action = new InputAction(Interactions: "tap(duration=0.8)");
-```
+[!code-cs[interactionactions](../DocCodeSamples.Tests/IntroductionInteractions.cs#interactionactions)]

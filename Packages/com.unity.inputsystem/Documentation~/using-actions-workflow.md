@@ -1,112 +1,62 @@
 ---
 uid: input-system-workflow-project-wide-actions
 ---
-# Workflow Overview - Actions
+# Actions workflow
 
-![The Input Device and Actions icons under the Binding header lead directly into the icon representing your action code.](Images/Workflow-Actions.png){height="200px"}
+Follow this workflow to configure actions in the Input Actions Editor and read their values in your scripts, for most games and apps.
 
+The actions workflow is the recommended [workflow](Workflows.md) for most games and apps. With actions, you can use action maps, bindings, and [user rebinding at runtime](rebind-action-runtime.md). However, this workflow doesn't provide built-in support for local multiplayer with multiple devices. For local multiplayer, use the [Actions and Player Input component workflow](using-playerinput-workflow.md) instead.
 
-While the Input System has a variety of workflows to choose from, this is the primary recommended workflow, which suits most common scenarios for game and app input.
+To compare the workflows, refer to [Input System workflows comparison](workflows-comparison.md).
 
-In this workflow, you configure Actions in the [**Input Actions** editor](actions-editor.md), then set up references to those actions and read their values in your code.
+To read player input through actions, complete the following tasks:
 
-## Configure Actions in the Actions Editor
+1. [Configure actions in the Input Actions Editor](#configure-actions-in-the-input-actions-editor).
+1. [Get references to your actions](#get-references-to-your-actions).
+1. [Read action values in your scripts](#read-action-values-in-your-scripts).
 
-Open the Input System settings by going to **Edit** > **Project Settings** > **Input System Package** > **Input Actions**.
+## Configure actions in the Input Actions Editor
 
-If you have not yet created and assigned the default [project-wide actions](about-project-wide-actions.md), the Input System settings window displays a button to do this.
+Actions represent what users can do in your game or app, such as **Move** and **Jump**. Bindings connect each action to one or more device controls, such as a stick on a gamepad, a key on a keyboard, or a button on an XR controller.
 
-Once you have created and assigned the default project-wide actions, the Actions Editor is displayed:
+To open the **Input Actions Editor**, go to **Edit** > **Project Settings** > **Input System Package** > **Input Actions**.
 
-![The Input Actions Editor in the Project Settings window](./Images/ProjectSettingsInputActionsSimpleShot.png)
-*The Input Actions editor in the Project Settings window*
+To start using actions, create and assign the default [project-wide actions](about-project-wide-actions.md). The Input System has a set of default actions that read input from most types of input device, including keyboards, mice, gamepads, touchscreens, and XR controllers. In many cases, you can start scripting with the default actions instead of defining your own. For instructions, refer to [Create and assign a default project-wide actions asset](create-project-wide-actions.md). For a list of the default actions, refer to [The default project-wide actions](default-actions.md).
 
-The [Input Actions Editor](actions-editor.md) provides a way to define and manage Actions which relate to what you want users to be able to do in your game or app. It also allows you to create bindings between your Actions and one or more types of control on various devices, such as a stick on a gamepad, a key on a keyboard, or a button on an XR controller.
+![The Input Actions Editor in the Project Settings window.](./Images/ProjectSettingsInputActionsSimpleShot.png)
 
-Actions and bindings allows you to separate the conceptual actions that you want in your game or app from the specific devices and controls that a player has to use to perform the actions, which can make your code simpler and more flexible. This is in contrast to [directly reading device states](using-direct-workflow.md) in your code, which can suit simple projects, but can become unwieldy and inflexible for more complex projects.
+To add or change actions and bindings, refer to [Configure actions](configure-actions.md).
 
-### The default Actions
+## Get references to your actions
 
-The Input System comes pre-configured with some default Actions such as "Move", "Jump", and more, which suit many common app and game scenarios. They are configured to read input most types of input controller such as Keyboard, Mouse, Gamepad, Touchscreen and XR.
+To read an action in a script, first get a reference to the action with one of the following methods. Store the reference in a variable or field, so that you don't need to look up the action every frame. For instructions, refer to [Get references to actions in scripts](get-action-references.md).
 
-This means, in many cases, you can start scripting with the Input System without any configuration by referring to the names of the default actions that are already configured for you.
+### Find actions by name
 
-## Accessing your Actions from code
+Call [`FindAction`](xref:UnityEngine.InputSystem.InputActionAsset.FindAction*) on [`InputSystem.actions`](xref:UnityEngine.InputSystem.InputSystem.actions) with the action's name, for example in your `Start` method. This method needs no setup in the **Inspector** window, but you must update your code if you rename the action.
 
-There are various ways to access your actions from code. One of the simplest ways is to use the `FindAction` method.
+### Reference actions in the Inspector
 
-Use `FindAction` to search for an action by name from within the set of configured actions, and return a reference which you can then either read the value directly (also called "polling"), or you can attach callback methods that are called when the action is performed. The workflow described on this page focuses only on reading the action values. [You can read more about using callbacks here](set-callbacks-on-actions.md).
+Add a public [`InputActionReference`](xref:UnityEngine.InputSystem.InputActionReference) field to your script, then select the action in the **Inspector** window. The reference still works if you rename the action, and you can select a different action without changing your code.
 
-> [!TIP]
-> Finding and storing a reference to an Action is similar to finding and storing a reference to a Component, so if you have done that elsewhere in Unity, this might be a familiar process.
+## Read action values in your scripts
 
-To use `FindAction` to get references to your Actions and read user input in your script, use the following steps:
+When you have the reference to an action, read its value in one of the following ways.
 
-1. Create a new C# script in Unity.
-1. Add the Input System's "using" statement to the top of your script. This allows you to use the Input System API throughout the rest of your script:
+### Poll action values
 
-        using UnityEngine.InputSystem
+In your `Update` method, read the action's current value every frame, with the method that matches the action's type. For example, use `ReadValue<Vector2>()` for a 2D axis, or `IsPressed()` for a button. For more information, refer to [Polling actions](polling-actions.md).
 
-1. Create some variables of type `InputAction` in your class body, one for each Action that you want to use in your script. These will store the references to each Action. A good naming convention is to add the word Action to the name of the action. For example:
+### Set callbacks on actions
 
-        InputAction moveAction;
-        InputAction jumpAction;
+Attach methods to the action's `started`, `performed`, and `canceled` callbacks, so that the Input System calls your code when the input happens. For more information, refer to [Set callbacks on actions](set-callbacks-on-actions.md).
 
-1. In your Start() method, use `FindAction` to find the reference to each action and store it in its respective variable, for example:
+The Input System enables the actions in the project-wide actions asset automatically. If you use actions from a different asset, enable them before you read them. For more information, refer to [Enable actions](enable-actions.md).
 
-        moveAction = InputSystem.actions.FindAction("Move");
-        jumpAction = InputSystem.actions.FindAction("Jump");
+## Additional resources
 
-1. In your Update() method, read the value from your action variables. This allows you to write code that reads the latest values coming from your Actions each frame and respond accordingly.<br/><br/>The way you read a value depends on the Action's **value type**. For example some actions might return a 1D or 2D axis value, and other actions might return a Boolean true/false value. In this example, the **Move** action returns a 2D axis, and the **Jump** action returns a Boolean.
-
-        Vector2 moveValue = moveAction.ReadValue<Vector2>();
-        bool jumpValue = jumpAction.IsPressed();
-
-The following example script shows all these steps combined together into a single script:
-
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Example : MonoBehaviour
-{
-    // These variables are to hold the Action references
-    InputAction moveAction;
-    InputAction jumpAction;
-
-    private void Start()
-    {
-        // Find the references to the "Move" and "Jump" actions
-        moveAction = InputSystem.actions.FindAction("Move");
-        jumpAction = InputSystem.actions.FindAction("Jump");
-    }
-
-    void Update()
-    {
-        // Read the "Move" action value, which is a 2D vector
-        // and the "Jump" action state, which is a boolean value
-
-        Vector2 moveValue = moveAction.ReadValue<Vector2>();
-        // your movement code here
-
-        if (jumpAction.IsPressed())
-        {
-            // your jump code here
-        }
-    }
-}
-```
-
-> [!TIP]
-> Aavoid using `FindAction` in your `Update()` loop, because it performs a string-based lookup which could impact performance. This is why the Action references in the example above are found during the Start() function, and stored in variables after finding them.
-
-> [!NOTE]
-> The [InputSystem.actions](xref:UnityEngine.InputSystem.InputSystem) API refers specifically to the action asset assigned as the [project-wide actions](about-project-wide-actions.md). Most projects only require one action asset, but if you are using more than one action asset, you must create a reference using the type InputActionAsset to the asset you want to access.
-
-## Pros and Cons
-
-This is the recommended workflow with the Input System Package, providing a flexible but simple solution suitable for most projects.
-
-You benefit from the action-based features such as action maps, bindings, and the ability to configure them in the Actions Editor. You can also implement [user rebinding at runtime](rebind-action-runtime.md).
-
-This workflow alone doesn't provide built-in support for local multiplayer scenarios with multiple devices, so if you are producing a local multiplayer game you might want to consider using the [Actions and the PlayerInput Component](using-playerinput-workflow.md) workflow.
+- [Input System workflows](Workflows.md)
+- [Input System workflows comparison](workflows-comparison.md)
+- [Get references to actions in scripts](get-action-references.md)
+- [The default project-wide actions](default-actions.md)
+- [Input Actions Editor references](actions-editor.md)

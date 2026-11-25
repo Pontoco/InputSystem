@@ -220,21 +220,6 @@ namespace UnityEngine.InputSystem.LowLevel
             }
         }
 
-#if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-        public Action<bool> onPlayerFocusChanged
-        {
-            get => m_FocusChangedMethod;
-            set
-            {
-                if (value == null)
-                    Application.focusChanged -= OnFocusChanged;
-                else if (m_FocusChangedMethod == null)
-                    Application.focusChanged += OnFocusChanged;
-                m_FocusChangedMethod = value;
-            }
-        }
-#endif
-
         private FocusFlags m_FocusState = FocusFlags.None;
         public FocusFlags focusState
         {
@@ -245,16 +230,9 @@ namespace UnityEngine.InputSystem.LowLevel
 
         public float pollingFrequency
         {
-            #if UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
             get => NativeInputSystem.GetPollingFrequency();
-            #else
-            get => m_PollingFrequency;
-            #endif
             set
             {
-                #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-                m_PollingFrequency = value;
-                #endif
                 NativeInputSystem.SetPollingFrequency(value);
             }
         }
@@ -285,12 +263,6 @@ namespace UnityEngine.InputSystem.LowLevel
         private Func<InputUpdateType, bool> m_OnShouldRunUpdate;
         #if UNITY_EDITOR
         private Action m_PlayerLoopInitialization;
-        #endif
-        #if !UNITY_INPUT_SYSTEM_PLATFORM_POLLING_FREQUENCY
-        // From Unity 6000.3.0a2 (TODO Update comment and manifest before landing PR) this is handled by module
-        // and initial value is suggested by the platform based on its supported device set.
-        // In older version this is stored here and package override module/platform.
-        private float m_PollingFrequency = 60.0f;
         #endif
         private bool m_DidCallOnShutdown;
         private void OnShutdown()
@@ -323,24 +295,9 @@ namespace UnityEngine.InputSystem.LowLevel
                 : m_FocusState & ~FocusFlags.ApplicationFocus;
         }
 
-#if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-        private Action<bool> m_FocusChangedMethod;
-
-        private void OnFocusChanged(bool focus)
-        {
-            m_FocusState = focus
-                ? m_FocusState | FocusFlags.ApplicationFocus
-                : m_FocusState & ~FocusFlags.ApplicationFocus;
-
-            m_FocusChangedMethod(focus);
-        }
-
-#endif
-
         public Vector2 screenSize => new Vector2(Screen.width, Screen.height);
         public ScreenOrientation screenOrientation => Screen.orientation;
 
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
         public bool normalizeScrollWheelDelta
         {
             get => NativeInputSystem.normalizeScrollWheelDelta;
@@ -351,7 +308,6 @@ namespace UnityEngine.InputSystem.LowLevel
         {
             get => NativeInputSystem.GetScrollWheelDeltaPerTick();
         }
-#endif
 
         #if UNITY_EDITOR
 

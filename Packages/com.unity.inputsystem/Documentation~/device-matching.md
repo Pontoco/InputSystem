@@ -8,20 +8,7 @@ uid: input-system-device-matching
 
 To matchers to any layout, call [`InputSystem.RegisterLayoutMatcher`](xref:UnityEngine.InputSystem.InputSystem). You can also supply them when you register a layout.
 
-```CSharp
-// Register a new layout and supply a matcher for it.
-InputSystem.RegisterLayoutMatcher<MyDevice>(
-    matches: new InputDeviceMatcher()
-        .WithInterface("HID")
-        .WithProduct("MyDevice.*")
-        .WithManufacturer("MyBrand");
-
-// Register an alternate matcher for an already registered layout.
-InputSystem.RegisterLayoutMatcher<MyDevice>(
-    new InputDeviceMatcher()
-        .WithInterface("HID")
-
-```
+[!code-cs[registerMatchers](../DocCodeSamples.Tests/DeviceMatching.cs#registerMatchers)]
 
 If multiple matchers identify the same [`InputDeviceDescription`](xref:UnityEngine.InputSystem.Layouts.InputDeviceDescription), the Input System chooses the matcher that has the larger number of properties to match against.
 

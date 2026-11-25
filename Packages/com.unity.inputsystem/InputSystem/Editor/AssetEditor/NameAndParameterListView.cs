@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using System;
 using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine.InputSystem.Utilities;
@@ -21,9 +20,9 @@ namespace UnityEngine.InputSystem.Editor.Lists
         {
             m_ItemName = itemName;
             m_GetValueType = getValueType;
-            m_DeleteButton = EditorGUIUtility.TrIconContent("Toolbar Minus", $"Delete {itemName}");
-            m_UpButton = EditorGUIUtility.TrIconContent(GUIHelpers.LoadIcon("ChevronUp"), $"Move {itemName} up");
-            m_DownButton = EditorGUIUtility.TrIconContent(GUIHelpers.LoadIcon("ChevronDown"), $"Move {itemName} down");
+            m_DeleteButton = L10n.IconContent("Toolbar Minus", $"Delete {itemName}", null);
+            m_UpButton = L10n.IconContent(GUIHelpers.LoadIcon("ChevronUp"), $"Move {itemName} up", null);
+            m_DownButton = L10n.IconContent(GUIHelpers.LoadIcon("ChevronDown"), $"Move {itemName} down", null);
 
             m_Property = property;
             m_Apply = applyAction;

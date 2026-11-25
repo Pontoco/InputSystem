@@ -4,9 +4,12 @@ uid: input-system-api-from-actions
 
 # Generate C# API from actions
 
-Input action assets allow you to **generate a C# class** from your action definitions, which allow you to refer to your actions in a type-safe manner from code.
+To refer to your actions in a type-safe manner from code, use action assets to generate a C# class from your action definitions.
 
-This removes the need to manually look up Actions and action maps using their names, and also provides an easy way to set up callbacks.
+When you use action assets:
+
+ - You don't need to look up actions and action maps by name.
+ - You can set up callbacks for all the actions in a map at once.
 
 > [!NOTE]
 > This is an alternative workflow to [project-wide actions](./about-project-wide-actions.md), and provides a different way to access the actions defined in your action asset.
@@ -14,61 +17,58 @@ This removes the need to manually look up Actions and action maps using their na
 
 To enable type-safe C# API generation:
 
-1. Select the action asset in the Project window.
-2. In the Inpsector window, enable the __Generate C# Class__ option.
-3. Select __Apply__.
+1. In the **Project** window, select the action asset.
+2. In the **Inspector** window, enable **Generate C# Class**.
+3. Select **Apply**.
 
 ![MyPlayerControls Importer Settings](Images/FireActionInputAssetInspector.png)
 
-You can optionally choose a path name, class name, and namespace for the generated script, or keep the default values.
+You can choose a path name, class name, and namespace for the generated script, or keep the default values. If you don't enter a class name, the Input System uses the asset's name for the class name.
 
-Once applied, the Input System creates a C# script containing API that matches the actions defined in the asset which you can access directly in code. The following example demonstrates this, assuming there is an action map named "gameplay" containing two actions, "use" and "move" defined in the action asset:
+The Input System then creates a C# script with an API that matches the actions in the asset, which you can use directly in code.
 
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;
+## Receive callbacks for an action map
 
-// IGameplayActions is an interface generated from the newly added "gameplay"
-// action map, triggered by the "Generate Interfaces" checkbox. Note that if
-// you change the default values for the action map, the name of the interface
-// will be different.
+For each action map, the generated class contains:
 
-public class MyPlayerScript : MonoBehaviour, IGameplayActions
-{
-    // MyPlayerControls is the C# class that Unity generated.
-    // It encapsulates the data from the .inputactions asset we created
-    // and automatically looks up all the maps and actions for us.
-    MyPlayerControls controls;
+- A struct named `<MapName>Actions`, which you access through a property named after the map, for example `controls.gameplay`. The struct has `Enable`, `Disable`, and `Get` methods, and a property for each action in the map.
+- An interface named `I<MapName>Actions`, with a method named `On<ActionName>(InputAction.CallbackContext context)` for each action in the map. The Input System calls this method in each phase of the action: started, performed, and canceled. To respond to only one phase, check the context in your script, for example, `if (context.performed)`.
 
-    public void OnEnable()
-    {
-        if (controls == null)
-        {
-            controls = new MyPlayerControls();
-            // Tell the "gameplay" action map that we want to be
-            // notified when actions get triggered.
-            controls.gameplay.SetCallbacks(this);
-        }
-        controls.gameplay.Enable();
-    }
+To control the callbacks on your action map, use the following methods:
 
-    public void OnDisable()
-    {
-        controls.gameplay.Disable();
-    }
+| **Method** | **Description** |
+| :--- | :--- |
+| `AddCallbacks` | Adds the object as a callback receiver for all the actions in the map. You can add several objects. Adding the same object twice has no effect. |
+| `RemoveCallbacks` | Removes an object that you added. Other registered objects keep receiving callbacks. |
+| `SetCallbacks` | Removes all registered objects, then adds the object. Pass `null` to remove all callbacks. |
 
-    public void OnUse(InputAction.CallbackContext context)
-    {
-        // 'Use' code here.
-    }
+The Input System converts action and map names to valid C# identifiers. It removes characters that aren't letters, digits, or underscores, and capitalizes the first letter in type and method names. For example, an action named `jump high` generates the method `OnJumphigh`, and an action named `jumpHigh` generates `OnJumpHigh`.
 
-    public void OnMove(InputAction.CallbackContext context)
-    {
-        // 'Move' code here.
-    }
+To use action maps in C# scripts, follow these steps:
 
-}
+1. Implement the `I<MapName>Actions` interface.
+1. Call `AddCallbacks` on the map struct.
+1. Enable the action map.
+
+When you no longer need the action map, remove it in your script:
+
+1. Disable the action map.
+1. Call `RemoveCallbacks` on the map struct.
+1. Dispose the generated class.
+
+For a complete script, refer to [Example: receive callbacks in a MonoBehaviour](#example-receive-callbacks-in-a-monobehaviour).
+
+When you no longer need the instance of the generated class, disable each action map and call `Dispose`. In the Unity Editor and in development builds, the generated class logs the following assertion failure if an action map is still enabled when the garbage collector finalizes the instance:
+
+```
+This will cause a leak and performance issues, <ClassName>.<mapName>.Disable() has not been called.
 ```
 
-> [!NOTE]
-> To regenerate the .cs file, right-click the .inputactions asset in the Project Browser and select **Reimpor**.
+## Example: receive callbacks in a MonoBehaviour
+
+The following example assumes that you set the class name to `MyPlayerControls` and that the asset has an action map named `gameplay` that contains two actions, `use` and `move`. The generated class therefore contains the interface `MyPlayerControls.IGameplayActions`. The script registers for callbacks in `Awake`, enables and disables the map in `OnEnable` and `OnDisable`, and removes its callbacks and disposes the class in `OnDestroy`:
+
+[!code-cs[generate-cs-api](../DocCodeSamples.Tests/GenerateCsApiFromActions.cs#generate-cs-api)]
+
+> [!TIP]
+> To regenerate the .cs file, in the **Project** window, right-click (macOS: **Ctrl**+click) the .inputactions asset and select **Reimport**.

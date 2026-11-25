@@ -21,8 +21,8 @@ namespace UnityEngine.InputSystem.Editor
             propertyPath = wrappedProperty.propertyPath;
             initialStateCheck = ReadInitialStateCheck(serializedProperty);
             priority = serializedProperty.FindPropertyRelative(nameof(InputAction.m_Priority)).intValue;
-            actionTypeTooltip = serializedProperty.FindPropertyRelative(nameof(InputAction.m_Type)).GetTooltip();
-            expectedControlTypeTooltip = serializedProperty.FindPropertyRelative(nameof(InputAction.m_ExpectedControlType)).GetTooltip();
+            actionTypeTooltip = serializedProperty.FindPropertyRelative(nameof(InputAction.m_Type)).tooltip;
+            expectedControlTypeTooltip = serializedProperty.FindPropertyRelative(nameof(InputAction.m_ExpectedControlType)).tooltip;
         }
 
         public string id { get; }

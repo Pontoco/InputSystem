@@ -54,14 +54,14 @@ namespace UnityEngine.InputSystem.Interactions
 
         private CustomOrDefaultSetting m_PressPointSetting;
 
-        private static readonly GUIContent s_HelpBoxText = EditorGUIUtility.TrTextContent("Note that the 'Press' interaction is only "
+        private static readonly GUIContent s_HelpBoxText = L10n.TextContent("Note that the 'Press' interaction is only "
             + "necessary when wanting to customize button press behavior. For default press behavior, simply set the action type to 'Button' "
-            + "and use the action without interactions added to it.");
+            + "and use the action without interactions added to it.", null, null, null);
 
-        private static readonly GUIContent s_PressBehaviorLabel = EditorGUIUtility.TrTextContent("Trigger Behavior",
+        private static readonly GUIContent s_PressBehaviorLabel = L10n.TextContent("Trigger Behavior",
             "Determines how button presses trigger the action. By default (PressOnly), the action is performed on press. "
             + "With ReleaseOnly, the action is performed on release. With PressAndRelease, the action is performed on press and "
-            + "canceled on release.");
+            + "canceled on release.", null, null);
     }
 }
 #endif

@@ -65,7 +65,7 @@ namespace UnityEngine.InputSystem.LowLevel
         /// </summary>
         public const int InvalidEventId = 0;
 
-        internal const int kAlignment = 4;
+        internal const int kAlignment = NativeInputEvent.alignment;
 
         [FieldOffset(0)]
         private NativeInputEvent m_Event;

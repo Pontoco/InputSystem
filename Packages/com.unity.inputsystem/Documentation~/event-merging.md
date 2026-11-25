@@ -4,7 +4,7 @@ uid: input-system-event-merging
 
 # Event merging
 
-Input system uses event mering to reduce amount of events required to be processed.
+The Input System uses event merging to reduce the number of events it needs to process.
 This greatly improves performance when working with high refresh rate devices like 8000 Hz mice, touchscreens and others.
 
 For example let's take a stream of 7 mouse events coming in the same update:
@@ -37,11 +37,19 @@ Later we combine no5, no6, no7 together into no7 because it is the last event in
 
 Currently this approach is implemented for:
 
-- `FastMouse`, combines events unless `buttons` or `clickCount` differ in `MouseState`.
+- `Mouse` (and devices derived from it), combines events unless `buttons` or `clickCount` differ in `MouseState`.
 - `Touchscreen`, combines events unless `touchId`, `phaseId` or `flags` differ in `TouchState`.
+
+## Merging and intermediate positions
+
+When the Input System merges events, it keeps the position from the last event in each merged group, and adds up the deltas. The positions in between are lost, even if the merged events have different timestamps. 
+
+For a mouse, this rarely matters because the accumulated delta still contains the whole movement.
+
+For touch input, the lost positions can matter. For example, on Android, the operating system reports the positions that a finger passes through between frames as separate events with their own timestamps. The Input System merges these events, so [`Touch.history`](xref:UnityEngine.InputSystem.EnhancedTouch.Touch.history) doesn't include those positions.
+
+If your app needs every touch position, for example for drawing or precise aiming, disable event merging. Disabling merging increases the number of events that the Input System processes, which can affect performance.
 
 You can disable merging of events by:
 
-```
-InputSystem.settings.disableRedundantEventsMerging = true;
-```
+[!code-cs[disableMerging](../DocCodeSamples.Tests/EventMerging.cs#disableMerging)]

@@ -6,14 +6,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.Compilation;
 using UnityEditor.UnityLinker;
 using UnityEngine.InputSystem.Layouts;
-#if UNITY_6000_5_OR_NEWER
 using UnityEngine.Assemblies;
-#endif
 
 namespace UnityEngine.InputSystem.Editor
 {
@@ -25,10 +24,12 @@ namespace UnityEngine.InputSystem.Editor
     ///
     /// Instead this LinkFileGenerator inspects all types in the domain, and if they could be used via reflection,
     /// we preserve them in all entirety.
+    /// On Web, Input System's own types are only preserved if the player already references them (link.xml required="0"),
+    /// so plugin devices that are never registered there are stripped.
     ///
     /// In a long run we would like to remove usage of reflection all together, and then this mechanism will be gone too.
     ///
-    /// Beware, this uses "AppDomain.CurrentDomain.GetAssemblies" which returns editor assemblies,
+    /// Beware, this uses "CurrentAssemblies.GetLoadedAssemblies" which returns editor assemblies,
     /// but not all classes are available on all platforms, most of platform specific code is wrapped into defines like
     /// "#if UNITY_EDITOR || UNITY_IOS || PACKAGE_DOCS_GENERATION", and when compiling for Android,
     /// that particular class wouldn't be available in the final executable, though our link.xml here would still specify it,
@@ -43,11 +44,7 @@ namespace UnityEngine.InputSystem.Editor
             var currentAssemblyName = typeof(UnityEngine.InputSystem.InputSystem).Assembly.GetName().Name;
 
             var typesByAssemblies = new Dictionary<System.Reflection.Assembly, Type[]>();
-#if UNITY_6000_5_OR_NEWER
             var assemblies = CurrentAssemblies.GetLoadedAssemblies();
-#else
-            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-#endif
             foreach (var assembly in assemblies)
             {
                 try
@@ -74,10 +71,15 @@ namespace UnityEngine.InputSystem.Editor
             {
                 sb.AppendLine($"  <assembly fullname=\"{assembly.GetName().Name}\">");
 
+                // On Web Platform, only preserve Input System types that are referenced, to reduce build size.
+                var requiredAttribute = data.target == BuildTarget.WebGL && assembly.GetName().Name == currentAssemblyName
+                    ? " required=\"0\""
+                    : string.Empty;
+
                 var types = typesByAssemblies[assembly];
                 foreach (var type in types.OrderBy(t => t.FullName))
                     sb.AppendLine(
-                        $"    <type fullname=\"{FormatForXml(ToCecilName(type.FullName))}\" preserve=\"all\"/>");
+                        $"    <type fullname=\"{FormatForXml(ToCecilName(type.FullName))}\" preserve=\"all\"{requiredAttribute}/>");
 
                 sb.AppendLine("  </assembly>");
             }

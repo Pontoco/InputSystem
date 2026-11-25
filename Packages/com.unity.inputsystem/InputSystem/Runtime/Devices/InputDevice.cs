@@ -479,24 +479,35 @@ namespace UnityEngine.InputSystem
         }
 
         /// <summary>
-        /// Make this the current device of its type.
+        /// Makes this device the current device of its type.
         /// </summary>
         /// <remarks>
-        /// This method is called automatically by the input system when a device is
-        /// added or when input is received on it. Many types of devices have <c>.current</c>
-        /// getters that allow querying the last used device of a specific type directly (for
-        /// example, see <see cref="Gamepad.current"/>).
+        /// Many types of devices have <c>.current</c> getters that return the current device of that type
+        /// (for example, <see cref="Gamepad.current"/>). The current device of a type is the device of that
+        /// type that most recently became current. For a built-in sensor, the type is the class that derives directly
+        /// from <see cref="Sensor"/>. For example, an Android gyroscope becomes <see cref="Gyroscope.current"/>.
         ///
-        /// There is one special case, however, related to noise. A device that has noisy controls
-        /// (i.e. controls for which <see cref="InputControl.noisy"/> is true) may receive input events
-        /// that contain no meaningful user interaction but are simply just noise from the device. A
-        /// good example of this is the PS4 gamepad which has a built-in gyro and may thus constantly
-        /// feed events into the input system even if not being actually in use. If, for example, an
-        /// Xbox gamepad and PS4 gamepad are both connected to a PC and the user is playing with the
-        /// Xbox gamepad, the PS4 gamepad would still constantly make itself <see cref="Gamepad.current"/>
-        /// by simply flooding the system with events. Hence why by default,  noise on <c>.current</c> getters
-        /// will be filtered out and a device will only see <c>MakeCurrent</c> getting called if their input
-        /// was detected on non-noisy controls.
+        /// The Input System calls this method in the following cases:
+        ///
+        /// - When a device is added. If all the device's controls are noisy, the device becomes current only if no
+        ///   other device of its type is current. For example, a second gyroscope doesn't replace the first one as
+        ///   <see cref="Gyroscope.current"/>, because all of a gyroscope sensor's controls are noisy.
+        /// - When input changes a control that isn't noisy. Input on noisy controls doesn't call this method.
+        /// - When a device's usage changes, with the same rule as when the device is added.
+        /// - When a layout change recreates a device. The new device is current if the old one was.
+        /// - When a device is removed. The remaining device of its type that was updated last becomes current.
+        ///   If no device of that type is left, <c>.current</c> is <c>null</c>. If you remove a sensor that isn't
+        ///   current, <c>.current</c> stays the same.
+        ///
+        /// A device with noisy controls (<see cref="InputControl.noisy"/>) can receive events that carry no user
+        /// interaction. For example, the PlayStation®4 (PS4) gamepad has a gyro and keeps sending events when nobody
+        /// uses it. Without the rule for noisy controls, the PS4 gamepad would make itself
+        /// <see cref="Gamepad.current"/> while the user plays with another gamepad.
+        ///
+        /// When you call this method yourself, the device becomes current even if its controls are noisy.
+        ///
+        /// If you override this method, call <c>base.MakeCurrent()</c>. Otherwise, the built-in <c>.current</c>
+        /// getters don't return the device, and the rules above don't apply to it.
         /// </remarks>
         /// <seealso cref="Pointer.current"/>
         /// <seealso cref="Gamepad.current"/>
@@ -504,6 +515,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="Pen.current"/>
         public virtual void MakeCurrent()
         {
+            m_MadeCurrentOrder = ++s_MadeCurrentCount;
         }
 
         /// <summary>
@@ -608,21 +620,27 @@ namespace UnityEngine.InputSystem
             // Give callbacks first shot.
             var manager = InputSystem.manager;
             manager.m_DeviceCommandCallbacks.LockForChanges();
-            for (var i = 0; i < manager.m_DeviceCommandCallbacks.length; ++i)
+            try
             {
-                try
+                for (var i = 0; i < manager.m_DeviceCommandCallbacks.length; ++i)
                 {
-                    var result = manager.m_DeviceCommandCallbacks[i](this, commandPtr);
-                    if (result.HasValue)
-                        return result.Value;
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogError($"{exception.GetType().Name} while executing 'InputSystem.onDeviceCommand' callbacks");
-                    Debug.LogException(exception);
+                    try
+                    {
+                        var result = manager.m_DeviceCommandCallbacks[i](this, commandPtr);
+                        if (result.HasValue)
+                            return result.Value;
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.LogError($"{exception.GetType().Name} while executing 'InputSystem.onDeviceCommand' callbacks");
+                        Debug.LogException(exception);
+                    }
                 }
             }
-            manager.m_DeviceCommandCallbacks.UnlockForChanges();
+            finally
+            {
+                manager.m_DeviceCommandCallbacks.UnlockForChanges();
+            }
 
             return ExecuteCommand((InputDeviceCommand*)UnsafeUtility.AddressOf(ref command));
         }
@@ -726,6 +744,15 @@ namespace UnityEngine.InputSystem
         // Amount of bytes processed in the current update step. Used only for logging purposes.
         internal uint m_CurrentProcessedEventBytesOnUpdate;
         internal InputDeviceDescription m_Description;
+
+        // Read without copying the description, see InputDeviceDescription.compositeId.
+        internal int compositeId => m_Description.compositeId;
+
+        // Order of the last MakeCurrent() call, so InputManager can tell which device of a class is .current.
+        // Set by the base `MakeCurrent()`. Built-in overrides call it before they set their `current`, so this orders
+        // devices as the built-in `.current` getters see them.
+        internal ulong m_MadeCurrentOrder;
+        private static ulong s_MadeCurrentCount;
 
         /// <summary>
         /// Timestamp of last event we received.

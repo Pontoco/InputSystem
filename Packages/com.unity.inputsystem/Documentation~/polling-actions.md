@@ -36,6 +36,9 @@ Actions have [interaction phases](introduction-interactions.md) which can be eit
 - [`WasPerformedThisFrame()`](xref:UnityEngine.InputSystem.InputAction)
 - [`WasCompletedThisFrame()`](xref:UnityEngine.InputSystem.InputAction)
 
+> [!NOTE]
+> These methods tell you whether something happened at least once in the current frame, not how many times. If an action is performed more than once in a frame, `WasPerformedThisFrame` returns `true`, and keeps returning `true` every time you call it until the next input update. If you call it from more than one place in a frame, such as both `Update` and `LateUpdate`, each call returns `true`. To respond to each change exactly once, [set callbacks on the action](set-callbacks-on-actions.md#respond-to-every-change-in-a-frame) instead.
+
 ## Examples
 
 ### Polling actions example with a 2D axis and a button action
@@ -43,110 +46,18 @@ This example shows polling two actions in `Update`.
 
 The `Move` action is a value-type, and the `Jump` action is a button-type.
 
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Example : MonoBehaviour
-{
-    // These variables are to hold the Action references
-    InputAction moveAction;
-    InputAction jumpAction;
-
-    private void Start()
-    {
-        // Find the references to the "Move" and "Jump" actions
-        moveAction = InputSystem.actions.FindAction("Move");
-        jumpAction = InputSystem.actions.FindAction("Jump");
-    }
-
-    void Update()
-    {
-        // Read the "Move" action value, which is a 2D vector
-        // and the "Jump" action state, which is a button
-
-        Vector2 moveValue = moveAction.ReadValue<Vector2>();
-        // your movement code here
-
-        if (jumpAction.IsPressed())
-        {
-            // your jump code here
-        }
-    }
-}
-```
+[!code-cs[pollValueAndButtonActions](../DocCodeSamples.Tests/UsingActionsWorkflowFullExample.cs)]
 
 ### Polling actions example using interaction phase
 
 
 This example uses the Interact action from the [default actions](default-actions.md), which has a [Hold](built-in-interactions.md#hold) interaction to make it perform only after the bound control is held for a period of time (for example, 0.4s):
 
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Example : MonoBehaviour
-{
-    InputAction interactAction;
-
-    private void Start()
-    {
-        interactAction = InputSystem.actions.FindAction("Interact");
-    }
-
-    void Update()
-    {
-        if (interactAction.WasPerformedThisFrame())
-        {
-            // your code to respond to the first frame that the Interact action is held for enough time
-        }
-
-        if (interactAction.WasCompletedThisFrame())
-        {
-            // your code to respond to the frame that the Interact action is released after being held for enough time
-        }
-    }
-}
-```
+[!code-cs[pollInteractionPhase](../DocCodeSamples.Tests/PollingActionsInteractionPhase.cs)]
 
 
 ### Polling button actions example
 
 This example uses three actions called Shield, Teleport, and Submit (which are not included in the [default actions](default-actions.md)):
 
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Example : MonoBehaviour
-{
-    InputAction shieldAction;
-    InputAction teleportAction;
-    InputAction submitAction;
-
-    private void Start()
-    {
-        shieldAction = InputSystem.actions.FindAction("Shield");
-        teleportAction = InputSystem.actions.FindAction("Teleport");
-        submitAction = InputSystem.actions.FindAction("Submit");
-    }
-
-    void Update()
-    {
-        if (shieldAction.IsPressed())
-        {
-            // shield is active for every frame that the shield action is pressed
-        }
-
-        if (teleportAction.WasPressedThisFrame())
-        {
-            // teleport occurs on the first frame that the action is pressed, and not again until the button is released
-        }
-
-            if (submitAction.WasReleasedThisFrame())
-        {
-            // submit occurs on the frame that the action is released, a common technique for buttons relating to UI controls.
-        }
-    }
-}
-```
+[!code-cs[pollButtonActions](../DocCodeSamples.Tests/PollingActionsButtons.cs)]

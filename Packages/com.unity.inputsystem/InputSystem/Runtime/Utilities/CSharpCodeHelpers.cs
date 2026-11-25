@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -122,14 +123,17 @@ namespace UnityEngine.InputSystem.Utilities
             if (type == typeof(char))
                 return $"'\\u{(int)(char)value:X2}'";
 
+            // Numbers go out invariant. Otherwise the generated code picks up the machine's
+            // decimal separator ("clampMax = 3,402823E+38f") and won't compile, and the
+            // precompiled layouts under source control differ per developer locale.
             if (type == typeof(float))
-                return value + "f";
+                return ((float)value).ToString(CultureInfo.InvariantCulture) + "f";
 
             if (type == typeof(uint) || type == typeof(ulong))
-                return value + "u";
+                return Convert.ToString(value, CultureInfo.InvariantCulture) + "u";
 
             if (type == typeof(long))
-                return value + "l";
+                return Convert.ToString(value, CultureInfo.InvariantCulture) + "l";
 
             if (type.IsEnum)
             {
@@ -138,7 +142,7 @@ namespace UnityEngine.InputSystem.Utilities
                     return $"{type.FullName.Replace("+", ".")}.{enumValue}";
             }
 
-            return value.ToString();
+            return Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
         public static string GetInitializersForPublicPrimitiveTypeFields(this object instance)

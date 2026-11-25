@@ -7,17 +7,20 @@ This page has a brief description of how to quickly start using the Input System
 
 First, install the Input System package. For information on how to install the new Input System, refer to [Install the Input System package](Installation.md).
 
-## Create and assign the default project-wide actions
+## Create and assign the default project wide actions
 
-The input system stores your input configuration in an **Actions Asset**. When you first install the input system package, you must create this Actions Asset.
+The Input System stores your input configuration in an action asset. When you first install the Input System package, you must create this action asset.
 
-You can do this by going to **Edit** > **Project Settings** > **Input System Package** > **Input Actions**, then click the button labelled **Create and assign a default project-wide action asset**.
+To create the default action asset and assign it as project wide:
+
+1. Go to **Edit** > **Project Settings** > **Input System Package** > **Input Actions**.
+2. Select **Create and assign a default project-wide Action Asset**.
 
 ![The Input Actions Settings window](Images/InputSettingsNoProjectWideAsset.png)
 
 ## View and edit the default input settings
 
-Once you have created and assigned some project-wide actions, the **Input Actions Settings window** allows you to view and edit your input configuration.
+After you have created and assigned some project-wide actions, you can use the **Input Actions Settings window** to view and edit your input configuration.
 
 ![The Input Actions Settings window](Images/ProjectSettingsInputActionsSimpleShot.png)
 *The input actions settings window displaying the default actions*
@@ -56,40 +59,11 @@ This workflow uses the following steps:
 
 These steps are shown in the example script below:
 
-```CSharp
-using UnityEngine;
-using UnityEngine.InputSystem;  // 1. The Input System "using" statement
-
-public class Example : MonoBehaviour
-{
-    // 2. These variables are to hold the Action references
-    InputAction moveAction;
-    InputAction jumpAction;
-
-    private void Start()
-    {
-        // 3. Find the references to the "Move" and "Jump" actions
-        moveAction = InputSystem.actions.FindAction("Move");
-        jumpAction = InputSystem.actions.FindAction("Jump");
-    }
-
-    void Update()
-    {
-        // 4. Read the "Move" action value, which is a 2D vector
-        // and the "Jump" action state, which is a boolean value
-
-        Vector2 moveValue = moveAction.ReadValue<Vector2>();
-        // your movement code here
-
-        if (jumpAction.IsPressed())
-        {
-            // your jump code here
-        }
-    }
-}
-```
+[!code-cs[quick-start-guide](../DocCodeSamples.Tests/QuickStartGuide.cs#quick-start-guide)]
 
 These actions named "Move" and "Jump" in this script work straight away with no configuration required because they match the names of some of the pre-configured defaults in the Input System package.
+
+You also don't need to enable these actions, because the Input System enables the actions in the project wide asset when you enter Play mode. If you use an action asset that you haven't assigned as project wide, enable its action maps before you read their actions. For more information, refer to [Enable actions](enable-actions.md).
 
 > [!NOTE]
 > - Different types of Action have different value types, and so have different methods to access their value, which is why you see `.ReadValue<Vector2>()` used to read a 2D axis, and `.IsPressed()` to read a button state, in the example above.

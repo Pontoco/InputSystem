@@ -11,22 +11,13 @@ An Input Processor takes a value and returns a processed result for it. The rece
 
 ## Using Processors
 
-You can install Processors on [bindings](bindings.md), [actions](Actions.md) or on [controls](Controls.md). Refer to [How to apply Processors](Processors.md) to learn more.
+You can install Processors on [bindings](bindings.md), [actions](Actions.md) or on [controls](controls.md). Refer to [How to apply Processors](Processors.md) to learn more.
 
 Each Processor is [registered](xref:UnityEngine.InputSystem.InputSystem) using a unique name. To replace an existing one, register your own under an existing name.
 
 Processors can have parameters which can be booleans, integers, or floating-point numbers. When created in data such as [bindings](./bindings.md), processors are described as strings that look like function calls:
 
-```CSharp
-    // This references the processor registered as "scale" and sets its "factor"
-    // parameter (a floating-point value) to a value of 2.5.
-    "scale(factor=2.5)"
-
-    // Multiple processors can be chained together. They are processed
-    // from left to right.
-    // Example: First invert the value, then normalize [0..10] values to [0..1].
-    "invert,normalize(min=0,max=10)"
-```
+[!code-cs[processors](../DocCodeSamples.Tests/ProcessorsExamples.cs#processors)]
 
 ## Choose the right ProcessorCollapse comment
 
@@ -53,24 +44,7 @@ You can achieve this by using an Invert Processor on the Action or the binding. 
 
 Finally, attach the following script to a GameObject with a PlayerInput component that references the corresponding Action Asset:
 
-```csharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Boat : MonoBehaviour
-{
-    void OnMove(InputValue value)
-    {
-        // The X value will be used to rotate the boat
-        var stick = value.Get<Vector2>();
-        var direction = stick.x;
-        transform.Rotate(Vector3.up, direction);
-        // To move the boat forwards, this code block uses the Y value of the stick
-        var speed = stick.y;
-        transform.Translate(new Vector3(0,0,speed),Space.Self);
-    }
-}
-```
+[!code-cs[boat](../DocCodeSamples.Tests/ProcessorsExamples.cs#boat)]
 
 ### Normalize
 
@@ -143,7 +117,8 @@ The [Clamp Processor](#clamp) clamps the input value to a specified range. The m
 
 #### Example: Racing game speed control
 
-In a case where the player is not supposed to fall below a certain base speed, but also cannot exceed a certain maximum speed, the Clamp Processor is the one you may want to use.Collapse commentComment on line R136ekcoh commented on Jun 11, 2025 ekcohon Jun 11, 2025CollaboratorMore actionsGenerally, IMO this to be game-logic and not input logic, but its fine as-is to show as example.ReactWrite a replyResolve comment
+In a case where the player is not supposed to fall below a certain base speed, but also cannot exceed a certain maximum speed, the Clamp Processor is the one you may want to use.
+
 In the following image, you can see how a Clamp Processor can be used to restrict input values within a defined minimum and maximum range.
 
 ![An example of a Clamp Processor setup in the Input Action Asset Editor](./Images/Processors-Clamp-Editor.png)

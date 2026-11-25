@@ -10,11 +10,9 @@ using UnityEditor.IMGUI.Controls;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.Utilities;
 
-#if UNITY_6000_2_OR_NEWER
 using TreeView = UnityEditor.IMGUI.Controls.TreeView<int>;
 using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
 using TreeViewState = UnityEditor.IMGUI.Controls.TreeViewState<int>;
-#endif
 
 // The action tree view illustrates one of the weaknesses of Unity's editing model. While operating directly
 // on serialized data does have a number of advantages (the built-in undo system being one of them), making the
@@ -863,7 +861,9 @@ namespace UnityEngine.InputSystem.Editor
 
         private static void SplitTagAndData(string block, out string tag, out string data)
         {
-            var indexOfStartOfTextChar = block.IndexOf(k_StartOfText);
+            // Ordinal: ICU (CoreCLR) treats C0 control characters as collation-ignorable, so a
+            // culture-sensitive IndexOf would match at 0 and truncate the tag to a single char.
+            var indexOfStartOfTextChar = block.IndexOf(k_StartOfText, StringComparison.Ordinal);
             if (indexOfStartOfTextChar == -1)
                 throw new ArgumentException($"Incorrect copy data format: Expecting '{k_StartOfText}' in '{block}'",
                     nameof(block));
@@ -1506,23 +1506,23 @@ namespace UnityEngine.InputSystem.Editor
         private bool m_ForceAcceptRename;
         private int m_SerializedObjectDirtyCount;
 
-        private static readonly GUIContent s_AddBindingLabel = EditorGUIUtility.TrTextContent("Add Binding");
-        private static readonly GUIContent s_AddActionLabel = EditorGUIUtility.TrTextContent("Add Action");
-        private static readonly GUIContent s_AddActionMapLabel = EditorGUIUtility.TrTextContent("Add Action Map");
-        private static readonly GUIContent s_PlusBindingIcon = EditorGUIUtility.TrIconContent("Toolbar Plus More", "Add Binding");
-        private static readonly GUIContent s_PlusActionIcon = EditorGUIUtility.TrIconContent("Toolbar Plus", "Add Action");
-        private static readonly GUIContent s_PlusActionMapIcon = EditorGUIUtility.TrIconContent("Toolbar Plus", "Add Action Map");
-        private static readonly GUIContent s_DeleteSectionIcon = EditorGUIUtility.TrIconContent("Toolbar Minus", "Delete Selection");
-        private static readonly GUIContent s_ActionPropertiesIcon = EditorGUIUtility.TrIconContent("Settings", "Action Properties");
+        private static readonly GUIContent s_AddBindingLabel = L10n.TextContent("Add Binding", null, null, null);
+        private static readonly GUIContent s_AddActionLabel = L10n.TextContent("Add Action", null, null, null);
+        private static readonly GUIContent s_AddActionMapLabel = L10n.TextContent("Add Action Map", null, null, null);
+        private static readonly GUIContent s_PlusBindingIcon = L10n.IconContent("Toolbar Plus More", "Add Binding", null);
+        private static readonly GUIContent s_PlusActionIcon = L10n.IconContent("Toolbar Plus", "Add Action", null);
+        private static readonly GUIContent s_PlusActionMapIcon = L10n.IconContent("Toolbar Plus", "Add Action Map", null);
+        private static readonly GUIContent s_DeleteSectionIcon = L10n.IconContent("Toolbar Minus", "Delete Selection", null);
+        private static readonly GUIContent s_ActionPropertiesIcon = L10n.IconContent("Settings", "Action Properties", null);
 
-        private static readonly GUIContent s_CutLabel = EditorGUIUtility.TrTextContent("Cut");
-        private static readonly GUIContent s_CopyLabel = EditorGUIUtility.TrTextContent("Copy");
-        private static readonly GUIContent s_PasteLabel = EditorGUIUtility.TrTextContent("Paste");
-        private static readonly GUIContent s_DeleteLabel = EditorGUIUtility.TrTextContent("Delete");
-        private static readonly GUIContent s_DuplicateLabel = EditorGUIUtility.TrTextContent("Duplicate");
-        private static readonly GUIContent s_RenameLabel = EditorGUIUtility.TrTextContent("Rename");
-        private static readonly GUIContent s_ExpandAllLabel = EditorGUIUtility.TrTextContent("Expand All");
-        private static readonly GUIContent s_CollapseAllLabel = EditorGUIUtility.TrTextContent("Collapse All");
+        private static readonly GUIContent s_CutLabel = L10n.TextContent("Cut", null, null, null);
+        private static readonly GUIContent s_CopyLabel = L10n.TextContent("Copy", null, null, null);
+        private static readonly GUIContent s_PasteLabel = L10n.TextContent("Paste", null, null, null);
+        private static readonly GUIContent s_DeleteLabel = L10n.TextContent("Delete", null, null, null);
+        private static readonly GUIContent s_DuplicateLabel = L10n.TextContent("Duplicate", null, null, null);
+        private static readonly GUIContent s_RenameLabel = L10n.TextContent("Rename", null, null, null);
+        private static readonly GUIContent s_ExpandAllLabel = L10n.TextContent("Expand All", null, null, null);
+        private static readonly GUIContent s_CollapseAllLabel = L10n.TextContent("Collapse All", null, null, null);
 
         public static string SharedResourcesPath = "Packages/com.unity.inputsystem/InputSystem/Editor/AssetEditor/PackageResources/";
         public static string ResourcesPath

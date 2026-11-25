@@ -18,6 +18,16 @@ In-between, the stick moves according to the pointer being dragged (`IDragHandle
 
 If you want to be notified when the user starts and/or stops touching the on-screen stick, implement `IPointerDownHandler` and/or `IPointerUpHandler` on a component and add it to the stick `GameObject`.
 
+## Choose how the stick moves
+
+Use the **Behaviour** property to choose how the stick moves relative to its origin and the pointer position:
+
+| Behaviour | Description |
+| :-- | :-- |
+| **Relative Position With Static Origin** | The stick's origin is fixed in the scene. The stick starts at its center, unactuated, and moves relative to the pointer's movement. |
+| **Exact Position With Static Origin** | The stick's origin is fixed in the scene. The stick tracks the pointer's exact position, so it can start in an actuated position, for example, if the user presses away from the stick's center. |
+| **Exact Position With Dynamic Origin** | The stick's origin is wherever the user first presses. The stick starts unactuated at that point, then tracks the pointer's position. Use **Dynamic Origin Range** to set the radius of the area in which the user can place the origin. |
+
 ## Isolate stick controls
 
 The [`OnScreenStick`](xref:UnityEngine.InputSystem.OnScreen.OnScreenStick) simulates input events from the device specified in the [`OnScreenControl.control`](xref:UnityEngine.InputSystem.OnScreen.OnScreenControl) property. To the Input System itself, these are normal events and can cause the paired device to change in games and applications where dynamic device switching is used, for example when the [`PlayerInput`](xref:UnityEngine.InputSystem.PlayerInput) component is used with the [`PlayerInput.neverAutoSwitchControlSchemes`](xref:UnityEngine.InputSystem.PlayerInput) propety set to false. As the stick is dragged around, the paired device will alternate between the device that owns the pointer (mouse, touch, pen etc) and the device from the control path, which can result in jittery movement of the on-screen stick.

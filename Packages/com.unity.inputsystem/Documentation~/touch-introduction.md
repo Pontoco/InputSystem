@@ -29,6 +29,9 @@ At the lowest level, a touch screen is represented by an [`InputSystem.Touchscre
 
 To query the touch screen that was last used or last added, use [`Touchscreen.current`](xref:UnityEngine.InputSystem.Touchscreen.current).
 
+> [!NOTE]
+On the Web platform, the Input System adds a touchscreen device when your app starts, regardless of whether the user's device has a touchscreen. Web browsers don't reliably report whether touch input is available, so the Input System can only confirm a touchscreen when the user first touches it. As a result, `Touchscreen.current` isn't a reliable way to detect touch support on the Web. Instead, respond to touch input when it arrives.
+
 ### API controls
 
 A touch screen device consists of multiple [`TouchControl`](xref:UnityEngine.InputSystem.Controls.TouchControl) instances. Each of these represents a finger which is touching the device. The [`primaryTouch`](xref:UnityEngine.InputSystem.Touchscreen.primaryTouch) control represents the touch which is currently driving the [pointer](pointers-introduction.md) representation, and which should be used to interact with the UI.

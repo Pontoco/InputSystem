@@ -536,6 +536,30 @@ namespace UnityEngine.InputSystem
         public ButtonControl rightTrigger { get; protected set; }
 
         /// <summary>
+        /// The gyroscope that belongs to this gamepad, or <c>null</c> if it has none.
+        /// </summary>
+        /// <remarks>
+        /// Returns <c>null</c> on platforms that don't report gamepad sensors. If the gamepad has more than one gyroscope, returns the first one in <see cref="InputSystem.devices"/>.
+        ///
+        /// The sensor is disabled by default. Call <see cref="InputSystem.EnableDevice"/> before you read it.
+        ///
+        /// After <see cref="InputSystem.onDeviceChange"/> reports a device added or removed, read the property again.
+        /// </remarks>
+        public Gyroscope gyroscope => this.TryGetDeviceInterface<Gyroscope>(out var result) ? result : null;
+
+        /// <summary>
+        /// The accelerometer that belongs to this gamepad, or <c>null</c> if it has none.
+        /// </summary>
+        /// <remarks>
+        /// Returns <c>null</c> on platforms that don't report gamepad sensors. If the gamepad has more than one accelerometer, returns the first one in <see cref="InputSystem.devices"/>.
+        ///
+        /// The sensor is disabled by default. Call <see cref="InputSystem.EnableDevice"/> before you read it.
+        ///
+        /// After <see cref="InputSystem.onDeviceChange"/> reports a device added or removed, read the property again.
+        /// </remarks>
+        public Accelerometer accelerometer => this.TryGetDeviceInterface<Accelerometer>(out var result) ? result : null;
+
+        /// <summary>
         /// Same as <see cref="buttonSouth"/>. Xbox-style alias.
         /// </summary>
         public ButtonControl aButton => buttonSouth;

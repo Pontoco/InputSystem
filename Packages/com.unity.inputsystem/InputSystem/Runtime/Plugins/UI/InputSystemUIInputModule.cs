@@ -543,6 +543,8 @@ namespace UnityEngine.InputSystem.UI
             // and then exit.
             if (currentPointerTarget == null || eventData.pointerEnter == null)
             {
+                eventData.fullyExited = true;
+                eventData.reentered = false;
                 for (var i = 0; i < eventData.hovered.Count; ++i)
                     ExecuteEvents.Execute(eventData.hovered[i], eventData, ExecuteEvents.pointerExitHandler);
 
@@ -559,11 +561,10 @@ namespace UnityEngine.InputSystem.UI
                 return;
 
             Transform commonRoot = FindCommonRoot(eventData.pointerEnter, currentPointerTarget)?.transform;
-            Transform pointerParent = ((Component)currentPointerTarget.GetComponentInParent<IPointerExitHandler>())?.transform;
 
             // We walk up the tree until a common root and the last entered and current entered object is found.
             // Then send exit and enter events up to, but not including, the common root.
-            // ** or when !m_SendPointerEnterToParent, stop when meeting a gameobject with an exit event handler
+            // ** or when !m_SendPointerEnterToParent, only the old target is exited and only the new target is entered
             if (eventData.pointerEnter != null)
             {
                 var current = eventData.pointerEnter.transform;
@@ -573,24 +574,17 @@ namespace UnityEngine.InputSystem.UI
                     if (sendPointerHoverToParent && current == commonRoot)
                         break;
 
-                    // if we reach a PointerExitEvent break out!
-                    if (!sendPointerHoverToParent && current == pointerParent)
-                        break;
-
                     eventData.fullyExited = current != commonRoot && eventData.pointerEnter != currentPointerTarget;
+                    eventData.reentered = false;
 
                     ExecuteEvents.Execute(current.gameObject, eventData, ExecuteEvents.pointerExitHandler);
                     eventData.hovered.Remove(current.gameObject);
 
-                    if (sendPointerHoverToParent)
-                        current = current.parent;
-
-                    // if we reach the common root break out!
-                    if (current == commonRoot)
+                    // without hover-to-parent, only the target was hovered
+                    if (!sendPointerHoverToParent)
                         break;
 
-                    if (!sendPointerHoverToParent)
-                        current = current.parent;
+                    current = current.parent;
                 }
             }
 
@@ -607,24 +601,21 @@ namespace UnityEngine.InputSystem.UI
                     if (sendPointerHoverToParent && eventData.reentered)
                         break;
 
+                    eventData.fullyExited = false;
                     ExecuteEvents.Execute(current.gameObject, eventData, ExecuteEvents.pointerEnterHandler);
                     if (wasMoved)
                         ExecuteEvents.Execute(current.gameObject, eventData, ExecuteEvents.pointerMoveHandler);
                     eventData.hovered.Add(current.gameObject);
 
-                    // stop when encountering an object with the pointerEnterHandler
-                    if (!sendPointerHoverToParent && current.GetComponent<IPointerEnterHandler>() != null)
+                    // without hover-to-parent, only the target is hovered
+                    if (!sendPointerHoverToParent)
                         break;
 
-                    if (sendPointerHoverToParent)
-                        current = current.parent;
+                    current = current.parent;
 
                     // if we reach the common root break out!
                     if (current == commonRoot)
                         break;
-
-                    if (!sendPointerHoverToParent)
-                        current = current.parent;
                 }
             }
         }
@@ -1067,7 +1058,7 @@ namespace UnityEngine.InputSystem.UI
             TryDisableInputAction(property);
             property = newValue;
 
-            #if DEBUG
+            #if UNITY_ENABLE_CHECKS
             // We source inputs from arbitrary pointers through a set of pointer-related actions (point, click, etc). This means that in any frame,
             // multiple pointers may pipe input through to the same action and we do not want the disambiguation code in InputActionState.ShouldIgnoreControlStateChange()
             // to prevent input from getting to us. Thus, these actions should generally be set to InputActionType.PassThrough.
@@ -1092,7 +1083,7 @@ namespace UnityEngine.InputSystem.UI
                 EnableInputAction(property);
         }
 
-        #if DEBUG
+        #if UNITY_ENABLE_CHECKS
         private bool IsNavigationAction(InputActionReference reference)
         {
             return reference == m_SubmitAction || reference == m_CancelAction || reference == m_MoveAction;
@@ -2433,7 +2424,6 @@ namespace UnityEngine.InputSystem.UI
                 : base.ConvertUIToolkitPointerId(sourcePointerData);
         }
 
-#if UNITY_INPUT_SYSTEM_INPUT_MODULE_SCROLL_DELTA
         const float kSmallestScrollDeltaPerTick = 0.00001f;
         public override Vector2 ConvertPointerEventScrollDeltaToTicks(Vector2 scrollDelta)
         {
@@ -2443,9 +2433,6 @@ namespace UnityEngine.InputSystem.UI
             return scrollDelta / scrollDeltaPerTick;
         }
 
-#endif
-
-#if UNITY_INPUT_SYSTEM_INPUT_MODULE_NAVIGATION_DEVICE_TYPE
         public override NavigationDeviceType GetNavigationEventDeviceType(BaseEventData eventData)
         {
             if (eventData is not INavigationEventData eed)
@@ -2454,8 +2441,6 @@ namespace UnityEngine.InputSystem.UI
                 return NavigationDeviceType.Keyboard;
             return NavigationDeviceType.NonKeyboard;
         }
-
-#endif
 
         private void HookActions()
         {
@@ -2636,16 +2621,12 @@ namespace UnityEngine.InputSystem.UI
 
         [NonSerialized] private GameObject m_LocalMultiPlayerRoot;
 
-#if UNITY_INPUT_SYSTEM_SENDPOINTERHOVERTOPARENT
         // Needed for testing.
         internal new bool sendPointerHoverToParent
         {
             get => base.sendPointerHoverToParent;
             set => base.sendPointerHoverToParent = value;
         }
-#else
-        private bool sendPointerHoverToParent => true;
-#endif
 
         /// <summary>
         /// Controls the origin point of raycasts when the cursor is locked.

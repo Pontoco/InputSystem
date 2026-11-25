@@ -552,6 +552,12 @@ namespace UnityEngine.InputSystem.Editor
             return (in InputActionsEditorState state) =>
             {
                 inputAction.wrappedProperty.FindPropertyRelative(nameof(InputAction.m_Type)).intValue = (int)newValue;
+
+                // Reset the control type when the new action type does not offer it.
+                var controlType = inputAction.wrappedProperty.FindPropertyRelative(nameof(InputAction.m_ExpectedControlType));
+                if (newValue == InputActionType.Button || !Selectors.BuildControlTypeList(newValue).Skip(1).Contains(controlType.stringValue))
+                    controlType.stringValue = string.Empty;
+
                 state.serializedObject.ApplyModifiedProperties();
                 state.m_Analytics?.RegisterActionEdit();
                 return state;

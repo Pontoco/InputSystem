@@ -6,22 +6,7 @@ uid: input-system-read-input-editor-windows
 
 Unlike Unity's old Input Manager, you can use the new Input System from within `EditorWindow` code as well. For example, you can gain access to pen pressure information like this:
 
-```CSharp
-class MyEditorWindow : EditorWindow
-{
-    public void OnGUI()
-    {
-        var pen = Pen.current;
-        if (pen != null)
-        {
-            var position = pen.position.ReadValue();
-            var pressure = pen.pressure.ReadValue();
-
-            //...
-        }
-    }
-}
-```
+[!code-cs[penInEditorWindow](../DocCodeSamples.Tests/ReadInputEditorWindows.cs#penInEditorWindow)]
 
 This encompasses all code called from `OnGUI()` methods, which means that you can also use the Input System in property drawers, Inspectors, and other similar places.
 

@@ -10,62 +10,25 @@ You can use the methods in the Gamepad class to access information about the gam
 
 There are various ways to discover the currently connected devices. To query a list of all connected devices (doesn't allocate; read-only access) use the following:
 
-```c#
-
-InputSystem.devices
-
-```
+[!code-cs[listDevices](../DocCodeSamples.Tests/QueryGamepads.cs#listDevices)]
 
 To get notified when a device is added or removed:
 
-```c#
-
-InputSystem.onDeviceChange +=
-    (device, change) =>
-    {
-        if (change == InputDeviceChange.Added || change == InputDeviceChange.Removed)
-        {
-            Debug.Log($"Device '{device}' was {change}");
-        }
-    }
-
-```
+[!code-cs[deviceChange](../DocCodeSamples.Tests/QueryGamepads.cs#deviceChange)]
 
 To find all gamepads and joysticks:
 
-```c#
-
-var devices = InputSystem.devices;
-for (var i = 0; i < devices.Count; ++i)
-{
-    var device = devices[i];
-    if (device is Joystick || device is Gamepad)
-    {
-        Debug.Log("Found " + device);
-    }
-}
-```
+[!code-cs[findGamepadsAndJoysticks](../DocCodeSamples.Tests/QueryGamepads.cs#findGamepadsAndJoysticks)]
 
 ## Access gamepad buttons
 
-To access gamepad buttons, you can use the indexer property on [`Gamepad`](xref:UnityEngine.InputSystem.Gamepad.Item(UnityEngine.InputSystem.LowLevel.GamepadButton)) and the [`GamepadButton`](xref:UnityEngine.InputSystem.LowLevel.GamepadButton) enumeration:
+To access a gamepad button, use its accessor property on [`Gamepad`](xref:UnityEngine.InputSystem.Gamepad), such as [`Gamepad.leftShoulder`](xref:UnityEngine.InputSystem.Gamepad.leftShoulder):
 
-```c#
+[!code-cs[gamepadButtonAccessor](../DocCodeSamples.Tests/QueryGamepads.cs#gamepadButtonAccessor)]
 
-Gamepad.current[GamepadButton.LeftShoulder];
+Gamepads have both Xbox-style and PlayStation-style aliases on buttons. For example, the following properties all retrieve the same north face button:
 
-```
-
-Gamepads have both Xbox-style and PlayStation-style aliases on buttons. For example, the following four accessors all retrieve the same north face button:
-
-```c
-
-Gamepad.current[GamepadButton.Y]
-Gamepad.current["Y"]
-Gamepad.current[GamepadButton.Triangle]
-Gamepad.current["Triangle"]
-
-```
+[!code-cs[gamepadButtonAliases](../DocCodeSamples.Tests/QueryGamepads.cs#gamepadButtonAliases)]
 
 ## Add a deadzone to a gamepad
 
@@ -73,38 +36,11 @@ Deadzones prevent accidental input due to slight variations in where gamepad sti
 
 To add a deadzone to gamepad stick, put a [stick deadzone Processor](built-in-processors.md) on the sticks, like this:
 
-```json
-
-    {
-        "name" : "MyGamepad",
-        "extend" : "Gamepad",
-        "controls" : [
-            {
-                "name" : "leftStick",
-                "processors" : "stickDeadzone(min=0.125,max=0.925)"
-            },
-            {
-                "name" : "rightStick",
-                "processors" : "stickDeadzone(min=0.125,max=0.925)"
-            }
-        ]
-    }
-
-```
+[!code-json[myGamepadDeadzoneLayout](../DocCodeSamples.Tests/MyGamepadDeadzoneLayout.json)]
 
 You can do the same in your C# state structs:
 
-```c#
-
-   public struct MyDeviceState
-    {
-        [InputControl(processors = "stickDeadzone(min=0.125,max=0.925)"]
-        public StickControl leftStick;
-        [InputControl(processors = "stickDeadzone(min=0.125,max=0.925)"]
-        public StickControl rightStick;
-    }
-
-```
+[!code-cs[stickDeadzoneState](../DocCodeSamples.Tests/QueryGamepads.cs#stickDeadzoneState)]
 
 The gamepad layout already adds stick deadzone processors which take their minimum and maximum values from [`InputSettings.defaultDeadzoneMin`](xref:UnityEngine.InputSystem.InputSettings.defaultDeadzoneMin) and [`InputSettings.defaultDeadzoneMax`](xref:UnityEngine.InputSystem.InputSettings.defaultDeadzoneMax).
 

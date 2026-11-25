@@ -13,9 +13,7 @@ using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
 using UnityEngine.InputSystem.XR;
 using UnityEngineInternal.Input;
-#if UNITY_6000_5_OR_NEWER
 using UnityEngine.Assemblies;
-#endif
 using UnityEngine.InputSystem.Users;
 
 #if UNITY_EDITOR
@@ -109,7 +107,7 @@ namespace UnityEngine.InputSystem
                 runtime = new InputTestRuntime();
 
                 // Push current input system state on stack.
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if UNITY_EDITOR || UNITY_INCLUDE_TESTS
                 m_StateManager.SaveAndReset(false, runtime);
 #endif
                 // Override the editor messing with logic like canRunInBackground and focus and
@@ -145,6 +143,13 @@ namespace UnityEngine.InputSystem
                 };
                 NativeInputRuntime.instance.onShouldRunUpdate =
                     updateType => true;
+
+                // Otherwise the saved InputManager switches the global state buffers back to its own at the start of each frame.
+                #if UNITY_EDITOR
+                m_SavedOnPlayerLoopInitialization = NativeInputRuntime.instance.onPlayerLoopInitialization;
+                NativeInputRuntime.instance.onPlayerLoopInitialization =
+                    () => runtime.onPlayerLoopInitialization?.Invoke();
+                #endif
 
                 #if UNITY_EDITOR
                 m_OnPlayModeStateChange = OnPlayModeStateChange;
@@ -192,7 +197,12 @@ namespace UnityEngine.InputSystem
 
             try
             {
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                #if UNITY_EDITOR
+                NativeInputRuntime.instance.onPlayerLoopInitialization = m_SavedOnPlayerLoopInitialization;
+                m_SavedOnPlayerLoopInitialization = null;
+                #endif
+
+#if UNITY_EDITOR || UNITY_INCLUDE_TESTS
                 m_StateManager.Restore();
 #endif
                 runtime.Dispose();
@@ -248,11 +258,7 @@ namespace UnityEngine.InputSystem
             var type = Type.GetType(className);
             if (type == null)
             {
-#if UNITY_6000_5_OR_NEWER
                 foreach (var assembly in CurrentAssemblies.GetLoadedAssemblies())
-#else
-                foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-#endif
                 {
                     type = assembly.GetType(className);
                     if (type != null)
@@ -276,6 +282,7 @@ namespace UnityEngine.InputSystem
 
         #if UNITY_EDITOR
         private Action<PlayModeStateChange> m_OnPlayModeStateChange;
+        private Action m_SavedOnPlayerLoopInitialization;
         private void OnPlayModeStateChange(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.ExitingPlayMode && m_Initialized)
@@ -848,14 +855,10 @@ namespace UnityEngine.InputSystem
         /// <param name="applicationHasFocus">The focus state to be scheduled.</param>
         public unsafe void ScheduleFocusChangedEvent(bool applicationHasFocus)
         {
-#if UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
             // For now we only set application focus. In the future we want to add support for other focus as well
             FocusFlags state = applicationHasFocus ? FocusFlags.ApplicationFocus : FocusFlags.None;
             var evt = InputFocusEvent.Create(state);
             InputSystem.QueueEvent(new InputEventPtr((InputEvent*)&evt.baseEvent));
-#else
-            runtime.InvokePlayerFocusChanged(applicationHasFocus);
-#endif
         }
 
         /// <summary>

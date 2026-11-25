@@ -10,7 +10,7 @@ For example, the Dpad control of a gamepad has a  has child controls of left, ri
 
 ![The Dpad control as viewed in the Input Debugger window, showing its child controls of down, left, right, up, x, and y.](Images/control-hierarchy-example.png)<br/>*The Dpad control as viewed in the [Input Debugger window](the-input-debugger-window.md), showing its child controls of down, left, right, up, x, and y.*
 
-The arrangement of control hierarchies are defined in [layouts](layouts.md).
+The arrangement of control hierarchies are defined in [layouts](Layouts.md).
 
 ## Access hierarchies with code
 

@@ -327,17 +327,20 @@ namespace UnityEngine.InputSystem.Utilities
                 return baseName;
 
             var name = baseName;
+            var originalName = baseName;
             var nameIsUnique = false;
             var namesTried = 1L;
 
             // If the name ends in digits, start counting from the given number.
+            // A trailing long.MaxValue can't be incremented, so we keep it as part of the base name instead.
             if (baseName.Length > 0)
             {
                 var lastDigit = baseName.Length;
                 while (lastDigit > 0 && char.IsDigit(baseName[lastDigit - 1]))
                     --lastDigit;
                 if (lastDigit != baseName.Length &&
-                    long.TryParse(baseName.Substring(lastDigit), out var trailingNumber))
+                    long.TryParse(baseName.Substring(lastDigit), out var trailingNumber) &&
+                    trailingNumber < long.MaxValue)
                 {
                     namesTried = trailingNumber + 1;
                     baseName = baseName.Substring(0, lastDigit);
@@ -355,7 +358,14 @@ namespace UnityEngine.InputSystem.Utilities
                     {
                         name = $"{baseName}{namesTried}";
                         nameIsUnique = false;
-                        ++namesTried;
+                        // Incrementing past long.MaxValue would wrap to a negative suffix, so start appending to the full original name instead.
+                        if (namesTried == long.MaxValue)
+                        {
+                            baseName = originalName;
+                            namesTried = 1;
+                        }
+                        else
+                            ++namesTried;
                         break;
                     }
                 }
@@ -417,7 +427,7 @@ namespace UnityEngine.InputSystem.Utilities
                             var first = firstList[startIndexInFirst + i];
                             var second = secondList[startIndexInSecond + i];
 
-                            if (char.ToLowerInvariant(first) != char.ToLowerInvariant(second))
+                            if (char.ToUpperInvariant(first) != char.ToUpperInvariant(second))
                             {
                                 isMatch = false;
                                 break;

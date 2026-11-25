@@ -34,7 +34,7 @@ namespace UnityEngine.InputSystem.Editor
             this.pathProperty = pathProperty;
             this.onModified = onModified;
             m_PickerState = pickerState ?? new InputControlPickerState();
-            m_PathLabel = label ?? new GUIContent(pathProperty.displayName, pathProperty.GetTooltip());
+            m_PathLabel = label ?? new GUIContent(pathProperty.displayName, pathProperty.tooltip);
         }
 
         public void Dispose()
@@ -116,6 +116,10 @@ namespace UnityEngine.InputSystem.Editor
             var path = String.Empty;
             try
             {
+                // Inside the try because propertyType throws on a disposed property, same as stringValue.
+                // stringValue on a non-string property logs an error rather than throwing, so check explicitly.
+                if (serializedProperty.propertyType != SerializedPropertyType.String)
+                    return;
                 path = serializedProperty.stringValue;
             }
             catch

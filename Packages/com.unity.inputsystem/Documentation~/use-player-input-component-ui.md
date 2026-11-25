@@ -6,7 +6,7 @@ uid: input-system-use-player-input-component-ui
 
 The `PlayerInput` component can work together with an [`InputSystemUIInputModule`](supported-ui-systems.md) to drive the [UI system](ui-input.md).
 
-To set this up, assign a reference to a `InputSystemUIInputModule` component in the [`UI Input Module`](xref:UnityEngine.InputSystem.PlayerInput) field of the `PlayerInput` component. The `PlayerInput` and `InputSystemUIInputModule` components should be configured to work with the same [`InputActionAsset`](actions.md) for this to work.
+To set this up, assign a reference to a `InputSystemUIInputModule` component in the [`UI Input Module`](xref:UnityEngine.InputSystem.PlayerInput) field of the `PlayerInput` component. The `PlayerInput` and `InputSystemUIInputModule` components should be configured to work with the same [`InputActionAsset`](Actions.md) for this to work.
 
 Once you've completed this setup, when the `PlayerInput` component configures the Actions for a specific player, it assigns the same Action configuration to the `InputSystemUIInputModule`. In other words, the same Action and Device configuration that controls the player now also controls the UI.
 

@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 
-#if UNITY_6000_2_OR_NEWER
 using TreeViewItem = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
-#endif
 
 namespace UnityEngine.InputSystem.Editor
 {
@@ -20,9 +18,7 @@ namespace UnityEngine.InputSystem.Editor
             return GetOrCreateViewData(property).TreeView.totalHeight;
         }
 
-#if UNITY_2023_2_OR_NEWER
         [System.Obsolete("CanCacheInspectorGUI has been deprecated and is no longer used.", false)]
-#endif
         public override bool CanCacheInspectorGUI(SerializedProperty property)
         {
             return false;
@@ -60,7 +56,7 @@ namespace UnityEngine.InputSystem.Editor
                 onBuildTree = () => BuildTree(property),
                 onDoubleClick = item => OnItemDoubleClicked(item, property),
                 drawActionPropertiesButton = true,
-                title = (GetPropertyTitle(property), property.GetTooltip())
+                title = (GetPropertyTitle(property), property.tooltip)
             };
             viewData.TreeView.Reload();
         }

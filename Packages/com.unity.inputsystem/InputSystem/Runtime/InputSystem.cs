@@ -1052,6 +1052,12 @@ namespace UnityEngine.InputSystem
         /// For devices that do relay their <see cref="InputDeviceDescription.serial">serials</see> the matching
         /// is reliable.
         ///
+        /// Some gamepads have motion sensors, which the Input System adds as separate devices. When a gamepad with
+        /// motion sensors reconnects, the Input System reuses the <see cref="InputDevice"/> instances of the gamepad
+        /// and of each sensor, and the gamepad's sensor properties, such as <see cref="Gamepad.gyroscope"/>, return
+        /// the same sensor devices again. If two identical gamepads disconnect, the Input System pairs each
+        /// reconnected gamepad with its own sensors, regardless of the order in which they reconnect.
+        ///
         /// The list can be purged by calling <see cref="FlushDisconnectedDevices"/>. Doing so, will release
         /// all reference we hold to the devices or any controls inside of them and allow the devices to be
         /// reclaimed by the garbage collector.
@@ -1337,7 +1343,12 @@ namespace UnityEngine.InputSystem
         ///
         /// Also note that the polling frequency applies to all devices that are polled. It is not possible
         /// to set polling frequency on a per-device basis.
+        ///
+        /// The value must be greater than 0 Hz and finite. Setting this property to <c>0</c>, a negative
+        /// value, <c>float.NaN</c>, <c>float.PositiveInfinity</c>, or <c>float.NegativeInfinity</c> throws
+        /// an <see cref="ArgumentException"/> and leaves the current frequency unchanged.
         /// </remarks>
+        /// <exception cref="ArgumentException">The value is 0, negative, or not a finite number.</exception>
         public static float pollingFrequency
         {
             get => s_Manager.pollingFrequency;
@@ -2349,6 +2360,7 @@ namespace UnityEngine.InputSystem
         ///
         /// <example>
         /// <code>
+        /// // Requires: using UnityEngine.InputSystem.Utilities;
         /// // Response to the first button press. Calls our delegate
         /// // and then immediately stops listening.
         /// InputSystem.onAnyButtonPress
@@ -2363,11 +2375,14 @@ namespace UnityEngine.InputSystem
         ///
         /// <example>
         /// <code>
+        /// // Requires: using UnityEngine.InputSystem.Utilities;
+        /// // Response to the first button press. Calls our delegate
+        /// // and then immediately stops listening.
         /// InputSystem.onEvent
         ///     .Where(e => e.HasButtonPress())
         ///     .CallOnce(eventPtr =>
         ///     {
-        ///         foreach (var button in l.eventPtr.GetAllButtonPresses())
+        ///         foreach (var button in eventPtr.GetAllButtonPresses())
         ///             Debug.Log($"Button {button} was pressed");
         ///     });
         /// </code>
@@ -2378,6 +2393,11 @@ namespace UnityEngine.InputSystem
         ///
         /// <example>
         /// <code>
+        /// using System;
+        /// using UnityEngine;
+        /// using UnityEngine.InputSystem;
+        /// using UnityEngine.InputSystem.Utilities;
+        ///
         /// // Script that will spawn a new player when a button on a device is pressed.
         /// public class JoinPlayerOnPress : MonoBehaviour
         /// {
@@ -2395,7 +2415,7 @@ namespace UnityEngine.InputSystem
         ///         // Start listening.
         ///         m_EventListener =
         ///             InputSystem.onAnyButtonPress
-        ///                 .Call(OnButtonPressed)
+        ///                 .Call(OnButtonPressed);
         ///     }
         ///
         ///     // When disabled, we remove our button press listener.
@@ -3349,11 +3369,7 @@ namespace UnityEngine.InputSystem
             set => s_Manager.runtime.runInBackground = value;
         }
 
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
         internal static float scrollWheelDeltaPerTick => InputRuntime.s_Instance.scrollWheelDeltaPerTick;
-#else
-        internal const float scrollWheelDeltaPerTick = 1.0f;
-#endif
 
         ////REVIEW: restrict metrics to editor and development builds?
         /// <summary>
@@ -3366,7 +3382,6 @@ namespace UnityEngine.InputSystem
         internal static InputManager s_Manager;
         internal static InputRemoting s_Remote;
 
-#if DEBUG
         private static RemoteInputPlayerConnection s_RemoteConnection;
 
         internal static RemoteInputPlayerConnection remoteConnection
@@ -3400,18 +3415,14 @@ namespace UnityEngine.InputSystem
             }
         }
 
-        #if !UNITY_EDITOR
         private static bool ShouldEnableRemoting()
         {
             #if UNITY_INCLUDE_TESTS
             return false; // Don't remote while running tests.
             #else
-            return true;
+            return Debug.isDebugBuild;
             #endif
         }
-
-        #endif //!UNITY_EDITOR //
-#endif // DEBUG
 
         // The rest here is internal stuff to manage singletons, survive domain reloads,
         // and to support the reset ability for tests.
@@ -3506,10 +3517,8 @@ namespace UnityEngine.InputSystem
             #endif
 
             // Automatically enable remoting in development players.
-            #if DEBUG && !UNITY_EDITOR
             if (ShouldEnableRemoting())
                 SetUpRemoting();
-            #endif
 
             // This is the point where we initialise project-wide actions for the Player
             EnableActions();

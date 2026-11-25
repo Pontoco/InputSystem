@@ -13,7 +13,7 @@ For end-to-end custom device setup, refer to [Custom devices](custom-devices.md)
 | :--- | :--- |
 | **[About layouts](about-layouts.md)** | Learn what layouts are, how the Input System loads them, and when you need them. |
 | **[Layout formats](layout-formats.md)** | Add layouts from C# types, JSON, or the layout builder API. |
-| **[Layout inheritance](layout-inheritance.md)** | Derive a layout from an existing layout to reuse and extend control definitions. |
+| **[Derive a layout from an existing layout](layout-inheritance.md)** | Reuse the controls of an existing layout, and add or change only the controls that you need. |
 | **[Control items](control-items.md)** | Configure the controls in a layout and set their properties. |
 | **[Override layout definitions](override-layout-definitions.md)** | Change an existing layout without replacing the original definition. |
 | **[Precompiled layouts](precompiled-layouts.md)** | Speed up device creation by baking layouts into precompiled C# code. |

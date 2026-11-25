@@ -31,6 +31,16 @@ namespace UnityEngine.InputSystem.LowLevel
         public FourCC format => kFormat;
     }
 
+    internal struct BiasCorrectedGyroscopeState : IInputStateTypeInfo
+    {
+        public static FourCC kFormat => new FourCC('B', 'C', 'G', 'Y');
+
+        [InputControl(displayName = "Angular Velocity", processors = "CompensateDirection", noisy = true)]
+        public Vector3 angularVelocity;
+
+        public FourCC format => kFormat;
+    }
+
     internal struct GravityState : IInputStateTypeInfo
     {
         public static FourCC kFormat => new FourCC('G', 'R', 'V', ' ');
@@ -57,6 +67,66 @@ namespace UnityEngine.InputSystem.LowLevel
 
         [InputControl(displayName = "Acceleration", processors = "CompensateDirection", noisy = true)]
         public Vector3 acceleration;
+
+        public FourCC format => kFormat;
+    }
+
+    internal struct LocationState : IInputStateTypeInfo
+    {
+        public static FourCC kFormat => new FourCC('L', 'O', 'C', ' ');
+
+        // Order matches native LocationInfo. Do not reorder.
+        [InputControl(displayName = "Timestamp", layout = "Double")]
+        public double timestamp;
+        [InputControl(displayName = "Latitude", layout = "Axis", noisy = true)]
+        public float latitude;
+        [InputControl(displayName = "Longitude", layout = "Axis", noisy = true)]
+        public float longitude;
+        [InputControl(displayName = "Altitude", layout = "Axis", noisy = true)]
+        public float altitude;
+        [InputControl(displayName = "Horizontal Accuracy", layout = "Axis", noisy = true)]
+        public float horizontalAccuracy;
+        [InputControl(displayName = "Vertical Accuracy", layout = "Axis", noisy = true)]
+        public float verticalAccuracy;
+
+        public FourCC format => kFormat;
+    }
+
+    internal struct CompassState : IInputStateTypeInfo
+    {
+        public static FourCC kFormat => new FourCC('C', 'O', 'M', 'P');
+
+        // Field order defines the shared memory layout with the native compass state; don't reorder the fields.
+        [InputControl(displayName = "Timestamp", layout = "Double")]
+        public double timestamp;
+
+        [InputControl(displayName = "Magnetic Heading", layout = "Axis", noisy = true)]
+        public float magneticHeading;
+
+        [InputControl(displayName = "True Heading", layout = "Axis", noisy = true)]
+        public float trueHeading;
+
+        [InputControl(displayName = "Heading Accuracy", layout = "Axis", noisy = true)]
+        public float headingAccuracy;
+
+        [InputControl(displayName = "Raw Vector", noisy = true)]
+        public Vector3 rawVector;
+
+        public FourCC format => kFormat;
+    }
+
+    internal struct DeviceOrientationState : IInputStateTypeInfo
+    {
+        public static FourCC kFormat => new FourCC('O', 'R', 'N', 'T');
+
+        // Note: this value reports the physical orientation of the device and mirrors the legacy
+        // Input.deviceOrientation. What is guaranteed is parity with that legacy value, not a specific
+        // screen-orientation compensation behaviour: on iOS and Android it comes from the OS / raw
+        // accelerometer and is independent of screen-orientation compensation, whereas on WebGL it is
+        // derived from the same accelerometer reading the legacy path uses (which is screen-compensated),
+        // so it matches Input.deviceOrientation there too.
+        [InputControl(name = "orientation", displayName = "Orientation", layout = "DeviceOrientation", noisy = true)]
+        public int orientation;
 
         public FourCC format => kFormat;
     }
@@ -161,9 +231,14 @@ namespace UnityEngine.InputSystem
         public Vector3Control acceleration { get; protected set; }
 
         /// <summary>
-        /// The accelerometer that was last added or had activity last.
+        /// The accelerometer that most recently became current.
         /// </summary>
         /// <value>Current accelerometer or <c>null</c>.</value>
+        /// <remarks>
+        /// When an accelerometer is added, it becomes current only if no other accelerometer is current, because its controls are noisy.
+        /// When the current accelerometer is removed, the remaining accelerometer that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static Accelerometer current { get; private set; }
 
         /// <inheritdoc />
@@ -194,17 +269,147 @@ namespace UnityEngine.InputSystem
     /// </summary>
     /// <remarks>
     /// A gyroscope lets you measure the angular velocity of a device, and can be useful to control content by rotating a device.
+    ///
+    /// Whether the platform removes the sensor's bias from this value depends on the platform. Use
+    /// <see cref="BiasCorrectedGyroscope"/> instead when you need the bias to be removed on every platform that
+    /// provides the device. For what bias is and why it matters when you integrate the value, refer to
+    /// [Gyroscope bias and drift](xref:input-system-gyroscope-bias-and-drift).
     /// </remarks>
+    /// <seealso cref="BiasCorrectedGyroscope"/>
     [InputControlLayout(stateType = typeof(GyroscopeState))]
     public class Gyroscope : Sensor
     {
+        /// <summary>
+        /// Angular velocity of the device in radians per second.
+        /// </summary>
+        /// <remarks>
+        /// The axes are fixed to the device in a right-handed frame: X points right, Y points up, and Z points
+        /// out of the screen. Positive rotation follows the right-hand rule, so a rotation is positive when it
+        /// appears counter-clockwise to an observer looking at the device from the positive end of an axis.
+        ///
+        /// This is the platform's own frame rather than Unity's left-handed convention, so account for the
+        /// difference when you apply the value to a <see cref="Transform"/>.
+        ///
+        /// The axes don't change with device orientation. When
+        /// <see cref="InputSettings.compensateForScreenOrientation"/> is enabled, the value is rotated to match
+        /// the current screen orientation.
+        /// </remarks>
         public Vector3Control angularVelocity { get; protected set; }
 
         /// <summary>
-        /// The gyroscope that was last added or had activity last.
+        /// The gyroscope that most recently became current.
         /// </summary>
         /// <value>Current gyroscope or <c>null</c>.</value>
+        /// <remarks>
+        /// When a gyroscope is added, it becomes current only if no other gyroscope is current, because its controls are noisy.
+        /// When the current gyroscope is removed, the remaining gyroscope that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static Gyroscope current { get; private set; }
+
+        /// <inheritdoc />
+        public override void MakeCurrent()
+        {
+            base.MakeCurrent();
+            current = this;
+        }
+
+        /// <inheritdoc />
+        protected override void OnRemoved()
+        {
+            base.OnRemoved();
+            if (current == this)
+                current = null;
+        }
+
+        /// <inheritdoc />
+        protected override void FinishSetup()
+        {
+            angularVelocity = GetChildControl<Vector3Control>("angularVelocity");
+            base.FinishSetup();
+        }
+    }
+
+    /// <summary>
+    /// Input device that reports angular velocity with the sensor bias removed.
+    /// </summary>
+    /// <remarks>
+    /// Like <see cref="Gyroscope"/>, this device measures the angular velocity of a device in radians per second.
+    /// Unlike <see cref="Gyroscope"/>, the platform removes the sensor's bias before it reports the value, so a
+    /// device held still reads approximately zero on all three axes. Integrating the value over time therefore
+    /// drifts far less, because bias is the dominant source of that drift. It doesn't remove drift altogether:
+    /// noise and any residual calibration error still accumulate. For the difference between the two, refer to
+    /// [Gyroscope bias and drift](xref:input-system-gyroscope-bias-and-drift).
+    ///
+    /// What <see cref="Gyroscope"/> reports depends on the platform: on some platforms it already has the bias
+    /// removed, and on others it's the uncorrected sensor value. That behavior stays the same for compatibility,
+    /// so use this device when you need the correction to be guaranteed rather than incidental.
+    ///
+    /// A platform that can't supply a bias-corrected value doesn't add this device at all, so check that the
+    /// device exists before you use it.
+    ///
+    /// On platforms where the correction comes from a fused sensor pipeline, enabling this device also starts
+    /// that pipeline, which uses more power than the uncorrected sensor alone.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// class MyBehavior : MonoBehaviour
+    /// {
+    ///     protected void OnEnable()
+    ///     {
+    ///         // All sensors start out disabled so they have to manually be enabled first.
+    ///         if (BiasCorrectedGyroscope.current != null)
+    ///             InputSystem.EnableDevice(BiasCorrectedGyroscope.current);
+    ///     }
+    ///
+    ///     protected void OnDisable()
+    ///     {
+    ///         if (BiasCorrectedGyroscope.current != null)
+    ///             InputSystem.DisableDevice(BiasCorrectedGyroscope.current);
+    ///     }
+    ///
+    ///     protected void Update()
+    ///     {
+    ///         if (BiasCorrectedGyroscope.current == null)
+    ///             return;
+    ///
+    ///         var angularVelocity = BiasCorrectedGyroscope.current.angularVelocity.ReadValue();
+    ///         //...
+    ///     }
+    /// }
+    /// </code>
+    /// </example>
+    /// <seealso cref="Gyroscope"/>
+    [InputControlLayout(stateType = typeof(BiasCorrectedGyroscopeState), displayName = "Bias-Corrected Gyroscope")]
+    public class BiasCorrectedGyroscope : Sensor
+    {
+        /// <summary>
+        /// Angular velocity of the device in radians per second, with the sensor bias removed.
+        /// </summary>
+        /// <remarks>
+        /// The axes are fixed to the device in a right-handed frame: X points right, Y points up, and Z points
+        /// out of the screen. Positive rotation follows the right-hand rule, so a rotation is positive when it
+        /// appears counter-clockwise to an observer looking at the device from the positive end of an axis.
+        ///
+        /// This is the platform's own frame rather than Unity's left-handed convention, so account for the
+        /// difference when you apply the value to a <see cref="Transform"/>.
+        ///
+        /// The axes don't change with device orientation. When
+        /// <see cref="InputSettings.compensateForScreenOrientation"/> is enabled, the value is rotated to match
+        /// the current screen orientation.
+        /// </remarks>
+        public Vector3Control angularVelocity { get; protected set; }
+
+        /// <summary>
+        /// The bias-corrected gyroscope that most recently became current.
+        /// </summary>
+        /// <remarks>
+        /// The value is <c>null</c> when the platform has no bias-corrected gyroscope.
+        /// When a bias-corrected gyroscope is added, it becomes current only if no other bias-corrected gyroscope is current, because its controls are noisy.
+        /// When the current bias-corrected gyroscope is removed, the remaining bias-corrected gyroscope that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
+        public static BiasCorrectedGyroscope current { get; private set; }
 
         /// <inheritdoc />
         public override void MakeCurrent()
@@ -242,9 +447,14 @@ namespace UnityEngine.InputSystem
         public Vector3Control gravity { get; protected set; }
 
         /// <summary>
-        /// The gravity sensor that was last added or had activity last.
+        /// The gravity sensor that most recently became current.
         /// </summary>
         /// <value>Current gravity sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a gravity sensor is added, it becomes current only if no other gravity sensor is current, because its controls are noisy.
+        /// When the current gravity sensor is removed, the remaining gravity sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static GravitySensor current { get; private set; }
 
         /// <inheritdoc />
@@ -270,13 +480,11 @@ namespace UnityEngine.InputSystem
         }
     }
 
-    //// REVIEW: Is this name good enough, possible other name RotationVector, here's how Android docs describe it. "A rotation vector sensor reports the orientation of the device relative to the East-North-Up coordinates frame."
-    ////         This is the same as https://docs.unity3d.com/ScriptReference/Gyroscope-attitude.html
     /// <summary>
     /// Input device representing an attitude sensor.
     /// </summary>
     /// <remarks>
-    /// An attitude sensor let's you determine the orientation of a device, and can be useful to control content by rotating a device.
+    /// An attitude sensor lets you determine the orientation of a device, and can be useful to control content by rotating a device.
     /// </remarks>
     [InputControlLayout(stateType = typeof(AttitudeState), displayName = "Attitude")]
     public class AttitudeSensor : Sensor
@@ -284,9 +492,16 @@ namespace UnityEngine.InputSystem
         public QuaternionControl attitude { get; protected set; }
 
         /// <summary>
-        /// The attitude sensor that was last added or had activity last.
+        /// The attitude sensor that most recently became current.
         /// </summary>
         /// <value>Current attitude sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When an attitude sensor is added, it becomes current only if no other attitude sensor is current, because its controls are noisy.
+        /// The exception is Android's game rotation vector, which has a control that isn't noisy and so becomes
+        /// current when it's added.
+        /// When the current attitude sensor is removed, the remaining attitude sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static AttitudeSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -326,9 +541,14 @@ namespace UnityEngine.InputSystem
         public Vector3Control acceleration { get; protected set; }
 
         /// <summary>
-        /// The linear acceleration sensor that was last added or had activity last.
+        /// The linear acceleration sensor that most recently became current.
         /// </summary>
         /// <value>Current linear acceleration sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a linear acceleration sensor is added, it becomes current only if no other linear acceleration sensor is current, because its controls are noisy.
+        /// When the current linear acceleration sensor is removed, the remaining linear acceleration sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static LinearAccelerationSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -371,9 +591,14 @@ namespace UnityEngine.InputSystem
         public Vector3Control magneticField { get; protected set; }
 
         /// <summary>
-        /// The linear acceleration sensor that was last added or had activity last.
+        /// The magnetic field sensor that most recently became current.
         /// </summary>
-        /// <value>Current linear acceleration sensor or <c>null</c>.</value>
+        /// <value>Current magnetic field sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a magnetic field sensor is added, it becomes current only if no other magnetic field sensor is current, because its controls are noisy.
+        /// When the current magnetic field sensor is removed, the remaining magnetic field sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static MagneticFieldSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -412,9 +637,14 @@ namespace UnityEngine.InputSystem
         public AxisControl lightLevel { get; protected set; }
 
         /// <summary>
-        /// The light sensor that was last added or had activity last.
+        /// The light sensor that most recently became current.
         /// </summary>
         /// <value>Current light sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a light sensor is added, it becomes current only if no other light sensor is current, because its controls are noisy.
+        /// When the current light sensor is removed, the remaining light sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static LightSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -453,9 +683,14 @@ namespace UnityEngine.InputSystem
         public AxisControl atmosphericPressure { get; protected set; }
 
         /// <summary>
-        /// The pressure sensor that was last added or had activity last.
+        /// The pressure sensor that most recently became current.
         /// </summary>
         /// <value>Current pressure sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a pressure sensor is added, it becomes current only if no other pressure sensor is current, because its controls are noisy.
+        /// When the current pressure sensor is removed, the remaining pressure sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static PressureSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -497,9 +732,14 @@ namespace UnityEngine.InputSystem
         public AxisControl distance { get; protected set; }
 
         /// <summary>
-        /// The proximity sensor that was last added or had activity last.
+        /// The proximity sensor that most recently became current.
         /// </summary>
         /// <value>Current proximity sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a proximity sensor is added, it becomes current only if no other proximity sensor is current, because its controls are noisy.
+        /// When the current proximity sensor is removed, the remaining proximity sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static ProximitySensor current { get; private set; }
 
         /// <inheritdoc />
@@ -538,9 +778,14 @@ namespace UnityEngine.InputSystem
         public AxisControl relativeHumidity { get; protected set; }
 
         /// <summary>
-        /// The humidity sensor that was last added or had activity last.
+        /// The humidity sensor that most recently became current.
         /// </summary>
         /// <value>Current humidity sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a humidity sensor is added, it becomes current only if no other humidity sensor is current, because its controls are noisy.
+        /// When the current humidity sensor is removed, the remaining humidity sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static HumiditySensor current { get; private set; }
 
         /// <inheritdoc />
@@ -579,9 +824,14 @@ namespace UnityEngine.InputSystem
         public AxisControl ambientTemperature { get; protected set; }
 
         /// <summary>
-        /// The ambient temperature sensor that was last added or had activity last.
+        /// The ambient temperature sensor that most recently became current.
         /// </summary>
         /// <value>Current ambient temperature sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When an ambient temperature sensor is added, it becomes current only if no other ambient temperature sensor is current, because its controls are noisy.
+        /// When the current ambient temperature sensor is removed, the remaining ambient temperature sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static AmbientTemperatureSensor current { get; private set; }
 
         /// <inheritdoc />
@@ -623,9 +873,14 @@ namespace UnityEngine.InputSystem
         public IntegerControl stepCounter { get; protected set; }
 
         /// <summary>
-        /// The step counter that was last added or had activity last.
+        /// The step counter that most recently became current.
         /// </summary>
         /// <value>Current step counter or <c>null</c>.</value>
+        /// <remarks>
+        /// When a step counter is added, it becomes current only if no other step counter is current, because its controls are noisy.
+        /// When the current step counter is removed, the remaining step counter that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static StepCounter current { get; private set; }
 
         /// <inheritdoc />
@@ -667,9 +922,14 @@ namespace UnityEngine.InputSystem
         public AxisControl angle { get; protected set; }
 
         /// <summary>
-        /// The hinge angle sensor that was last added or had activity last.
+        /// The hinge angle sensor that most recently became current.
         /// </summary>
         /// <value>Current hinge angle sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a hinge angle sensor is added, it becomes current, because not all of its controls are noisy.
+        /// When the current hinge angle sensor is removed, the remaining hinge angle sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
         public static HingeAngle current { get; private set; }
 
         /// <inheritdoc />
@@ -691,6 +951,405 @@ namespace UnityEngine.InputSystem
         protected override void FinishSetup()
         {
             angle = GetChildControl<AxisControl>("angle");
+            base.FinishSetup();
+        }
+    }
+
+    /// <summary>
+    /// Status of the location service backing a <see cref="LocationSensor"/>.
+    /// </summary>
+    public enum LocationServiceStatus
+    {
+        /// <summary>
+        /// The location service is not running.
+        /// </summary>
+        Stopped = 0,
+
+        /// <summary>
+        /// The location service is initializing and does not yet have a valid reading.
+        /// </summary>
+        Initializing = 1,
+
+        /// <summary>
+        /// The location service is running and the sensor readings are valid.
+        /// </summary>
+        Running = 2,
+
+        /// <summary>
+        /// The location service failed to start, for example because the user denied permission.
+        /// </summary>
+        Failed = 3
+    }
+
+    /// <summary>
+    /// Input device representing a GPS location sensor.
+    /// </summary>
+    /// <remarks>
+    /// A location sensor reports the device's geographic position (<see cref="latitude"/>,
+    /// <see cref="longitude"/>, <see cref="altitude"/>).
+    /// After enabling it with <see cref="InputSystem.EnableDevice"/>, the location service may take several
+    /// seconds to acquire valid data, so readings are only valid once <see cref="status"/> reaches
+    /// <see cref="LocationServiceStatus.Running"/>. Accessing location requires the user to have
+    /// granted permission (<see cref="isEnabledByUser"/>).
+    /// The sensor's presence (<see cref="current"/> being non-null) does not guarantee the location service is
+    /// available or running; query <see cref="status"/> and <see cref="isEnabledByUser"/> to determine that.
+    ///
+    /// Do not drive location from both this device and the legacy <c>UnityEngine.Input.location</c> API in the
+    /// same project. Both share the same underlying platform location service, so disabling this device also
+    /// stops updates for the legacy API (and vice versa). Use a single location API per project.
+    ///
+    /// On Android and iOS the required location permission (Android) and usage description (iOS) are added to the
+    /// build automatically only when your compiled code references <see cref="LocationSensor"/> directly. If you
+    /// access the sensor solely through an <c>.inputactions</c> asset binding and never reference the type in code,
+    /// this detection does not trigger and the build ships without them, so the service fails to start at runtime.
+    /// Reference <see cref="LocationSensor"/> in code (for example by accessing <see cref="current"/> once),
+    /// or add the platform permission and usage description manually.
+    /// </remarks>
+    [InputControlLayout(stateType = typeof(LocationState), displayName = "Location")]
+    public class LocationSensor : Sensor
+    {
+        /// <summary>
+        /// Latitude in degrees.
+        /// </summary>
+        public AxisControl latitude { get; protected set; }
+
+        /// <summary>
+        /// Longitude in degrees.
+        /// </summary>
+        public AxisControl longitude { get; protected set; }
+
+        /// <summary>
+        /// Altitude in meters.
+        /// </summary>
+        public AxisControl altitude { get; protected set; }
+
+        /// <summary>
+        /// Horizontal accuracy of the reading in meters.
+        /// </summary>
+        public AxisControl horizontalAccuracy { get; protected set; }
+
+        /// <summary>
+        /// Vertical accuracy of the reading in meters.
+        /// </summary>
+        public AxisControl verticalAccuracy { get; protected set; }
+
+        /// <summary>
+        /// Time the reading was taken, in seconds since the epoch used by the platform location service.
+        /// </summary>
+        public DoubleControl timestamp { get; protected set; }
+
+        /// <summary>
+        /// The location sensor that most recently became current.
+        /// </summary>
+        /// <value>Current location sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a location sensor is added, it becomes current, because not all of its controls are noisy.
+        /// When the current location sensor is removed, the remaining location sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
+        public static LocationSensor current { get; private set; }
+
+        /// <inheritdoc />
+        public override void MakeCurrent()
+        {
+            base.MakeCurrent();
+            current = this;
+        }
+
+        /// <inheritdoc />
+        protected override void OnRemoved()
+        {
+            base.OnRemoved();
+            if (current == this)
+                current = null;
+        }
+
+        /// <inheritdoc />
+        protected override void FinishSetup()
+        {
+            latitude = GetChildControl<AxisControl>("latitude");
+            longitude = GetChildControl<AxisControl>("longitude");
+            altitude = GetChildControl<AxisControl>("altitude");
+            horizontalAccuracy = GetChildControl<AxisControl>("horizontalAccuracy");
+            verticalAccuracy = GetChildControl<AxisControl>("verticalAccuracy");
+            timestamp = GetChildControl<DoubleControl>("timestamp");
+            base.FinishSetup();
+        }
+
+        /// <summary>
+        /// Current status of the location service.
+        /// </summary>
+        /// <remarks>
+        /// After the sensor is enabled the service starts asynchronously, passing through
+        /// <see cref="LocationServiceStatus.Initializing"/> before it reaches
+        /// <see cref="LocationServiceStatus.Running"/>. Readings are only valid while running.
+        /// Must be accessed from the main thread only.
+        /// </remarks>
+        public LocationServiceStatus status
+        {
+            get
+            {
+                var command = QueryLocationStatusCommand.Create();
+                if (ExecuteCommand(ref command) >= 0)
+                    return (LocationServiceStatus)command.status;
+                return LocationServiceStatus.Stopped; // no native impl (editor/desktop) -> degrades
+            }
+        }
+
+        /// <summary>
+        /// Whether the user has granted the app permission to access the device location.
+        /// </summary>
+        /// <remarks>
+        /// A user can grant permission while the service is not running. If permission is denied,
+        /// the service won't reach <see cref="LocationServiceStatus.Running"/>.
+        /// Must be accessed from the main thread only.
+        /// </remarks>
+        public bool isEnabledByUser
+        {
+            get
+            {
+                var command = QueryLocationEnabledByUserCommand.Create();
+                if (ExecuteCommand(ref command) >= 0)
+                    return command.enabledByUser;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Sets the desired accuracy and update-distance threshold for location readings.
+        /// </summary>
+        /// <param name="desiredAccuracyInMeters">Desired horizontal accuracy, in meters.</param>
+        /// <param name="updateDistanceInMeters">Minimum distance the device must move before a new reading is reported, in meters.</param>
+        /// <remarks>
+        /// By default, the sensor is configured with the values from <see cref="InputSettings.locationAccuracy"/>
+        /// and <see cref="InputSettings.locationDistanceThreshold"/>. <see cref="ResetConfiguration"/> returns to those defaults.
+        ///
+        /// If the sensor is already enabled, readings may briefly pause while they are applied.
+        /// If the sensor is disabled, values apply when the device is enabled.
+        /// Must be called from the main thread only.
+        /// </remarks>
+        public void Configure(float desiredAccuracyInMeters, float updateDistanceInMeters)
+        {
+            var command = ConfigureLocationCommand.Create(desiredAccuracyInMeters, updateDistanceInMeters);
+            ExecuteCommand(ref command);
+        }
+
+        /// <summary>
+        /// Reverts the accuracy and update-distance threshold to the <see cref="InputSettings"/> defaults.
+        /// </summary>
+        /// <remarks>
+        /// Subject to the same application timing as <see cref="Configure"/>.
+        /// Must be called from the main thread only.
+        /// </remarks>
+        public void ResetConfiguration()
+        {
+            var settings = InputSystem.settings;
+            Configure(settings.locationAccuracy, settings.locationDistanceThreshold);
+        }
+
+        /// <inheritdoc />
+        protected override void OnAdded()
+        {
+            base.OnAdded();
+
+            // Seed InputSettings defaults into native once on add.
+            ResetConfiguration();
+        }
+    }
+
+    /// <summary>
+    /// Input device representing the device's compass, reporting heading relative to magnetic and true north.
+    /// </summary>
+    /// <remarks>
+    /// Readings are only valid while the device is enabled through <see cref="InputSystem.EnableDevice"/>.
+    /// Whether <see cref="trueHeading"/> requires a running location service to be meaningful is
+    /// platform-dependent. On Android, it falls back to <see cref="magneticHeading"/> unless a recent location
+    /// fix is available (when <see cref="LocationSensor"/> is started). Behavior on other platforms may differ.
+    ///
+    /// Don't drive heading updates from both this device and the legacy <c>UnityEngine.Input.compass</c> API in
+    /// the same project. Both share the same underlying platform heading service, so disabling this device also
+    /// stops updates for the legacy API (the reverse is also true). Use a single compass API for each project.
+    /// </remarks>
+    [InputControlLayout(stateType = typeof(CompassState), displayName = "Compass")]
+    public class CompassSensor : Sensor
+    {
+        /// <summary>
+        /// Heading in degrees relative to magnetic north.
+        /// </summary>
+        /// <value>0 is north, 90 is east, 180 is south, and 270 is west.</value>
+        public AxisControl magneticHeading { get; protected set; }
+
+        /// <summary>
+        /// Heading in degrees relative to geographic (true) north.
+        /// </summary>
+        /// <value>On Android, meaningful only while a recent location fix is available (when
+        /// <see cref="LocationSensor"/> is started); otherwise equal to <see cref="magneticHeading"/>.
+        /// Behavior on other platforms may differ.</value>
+        public AxisControl trueHeading { get; protected set; }
+
+        /// <summary>
+        /// Accuracy of the heading reading in degrees.
+        /// </summary>
+        /// <value>A negative value indicates the reading is unreliable.</value>
+        public AxisControl headingAccuracy { get; protected set; }
+
+        /// <summary>
+        /// Raw geomagnetic field measured by the magnetometer, in microteslas.
+        /// </summary>
+        /// <value>Geomagnetic field on the x, y, and z device axes.</value>
+        public Vector3Control rawVector { get; protected set; }
+
+        /// <summary>
+        /// Time at which the last heading was measured, in seconds.
+        /// </summary>
+        /// <value>Timestamp of the most recent reading, as measured by the underlying sensor hardware.
+        /// On the web platform, no native measurement time is available, so this reflects the time the
+        /// reading was received instead.</value>
+        public DoubleControl timestamp { get; protected set; }
+
+        /// <summary>
+        /// The compass sensor that most recently became current.
+        /// </summary>
+        /// <value>Current compass sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When a compass sensor is added, it becomes current, because not all of its controls are noisy.
+        /// When the current compass sensor is removed, the remaining compass sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
+        public static CompassSensor current { get; private set; }
+
+        /// <inheritdoc />
+        public override void MakeCurrent()
+        {
+            base.MakeCurrent();
+            current = this;
+        }
+
+        /// <inheritdoc />
+        protected override void OnRemoved()
+        {
+            base.OnRemoved();
+            if (current == this)
+                current = null;
+        }
+
+        /// <inheritdoc />
+        protected override void FinishSetup()
+        {
+            magneticHeading = GetChildControl<AxisControl>("magneticHeading");
+            trueHeading = GetChildControl<AxisControl>("trueHeading");
+            headingAccuracy = GetChildControl<AxisControl>("headingAccuracy");
+            rawVector = GetChildControl<Vector3Control>("rawVector");
+            timestamp = GetChildControl<DoubleControl>("timestamp");
+            base.FinishSetup();
+        }
+    }
+
+    /// <summary>
+    /// Enum describing the physical orientation of a device as reported by <see cref="DeviceOrientationSensor"/>.
+    /// </summary>
+    /// <remarks>
+    /// The values mirror the legacy <c>UnityEngine.DeviceOrientation</c> enum so that content migrating from
+    /// <c>UnityEngine.Input.deviceOrientation</c> to the Input System observes identical semantics. Note that this
+    /// is a package-local enum, kept independent of the legacy input module.
+    /// </remarks>
+    /// <seealso cref="DeviceOrientationSensor"/>
+    public enum DeviceOrientation
+    {
+        /// <summary>The orientation of the device cannot be determined.</summary>
+        Unknown = 0,
+
+        /// <summary>The device is in portrait mode, with the device held upright and the home button at the bottom.</summary>
+        Portrait = 1,
+
+        /// <summary>The device is in portrait mode but upside down, with the device held upright and the home button at the top.</summary>
+        PortraitUpsideDown = 2,
+
+        /// <summary>The device is in landscape mode, with the device held upright and the home button on the right side.</summary>
+        LandscapeLeft = 3,
+
+        /// <summary>The device is in landscape mode, with the device held upright and the home button on the left side.</summary>
+        LandscapeRight = 4,
+
+        /// <summary>The device is held parallel to the ground with the screen facing upwards.</summary>
+        FaceUp = 5,
+
+        /// <summary>The device is held parallel to the ground with the screen facing downwards.</summary>
+        FaceDown = 6,
+    }
+
+    /// <summary>
+    /// Input device representing the physical orientation of the device playing the content.
+    /// </summary>
+    /// <remarks>
+    /// The orientation sensor reports the physical orientation of the device (for example, whether it is held in
+    /// portrait or landscape, or lying face up or face down) as a discrete <see cref="DeviceOrientation"/> value.
+    /// It provides feature parity with the legacy <c>UnityEngine.Input.deviceOrientation</c> property.
+    ///
+    /// Unlike the other motion sensors, the reported value is not compensated for screen orientation; it always
+    /// describes the physical orientation of the hardware.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// class MyBehavior : MonoBehaviour
+    /// {
+    ///     protected void OnEnable()
+    ///     {
+    ///         InputSystem.EnableDevice(DeviceOrientationSensor.current);
+    ///     }
+    ///
+    ///     protected void OnDisable()
+    ///     {
+    ///         InputSystem.DisableDevice(DeviceOrientationSensor.current);
+    ///     }
+    ///
+    ///     protected void Update()
+    ///     {
+    ///         var orientation = DeviceOrientationSensor.current.orientation.ReadValue();
+    ///         //...
+    ///     }
+    /// }
+    /// </code>
+    /// </example>
+    [InputControlLayout(stateType = typeof(DeviceOrientationState), displayName = "DeviceOrientation")]
+    public class DeviceOrientationSensor : Sensor
+    {
+        /// <summary>
+        /// The physical orientation of the device.
+        /// </summary>
+        /// <value>Control reporting the current <see cref="DeviceOrientation"/>.</value>
+        public DeviceOrientationControl orientation { get; protected set; }
+
+        /// <summary>
+        /// The orientation sensor that most recently became current.
+        /// </summary>
+        /// <value>Current orientation sensor or <c>null</c>.</value>
+        /// <remarks>
+        /// When an orientation sensor is added, it becomes current only if no other orientation sensor is current, because its controls are noisy.
+        /// When the current orientation sensor is removed, the remaining orientation sensor that was updated last becomes current.
+        /// For more information about when a device becomes current, refer to <see cref="InputDevice.MakeCurrent"/>.
+        /// </remarks>
+        public static DeviceOrientationSensor current { get; private set; }
+
+        /// <inheritdoc />
+        public override void MakeCurrent()
+        {
+            base.MakeCurrent();
+            current = this;
+        }
+
+        /// <inheritdoc />
+        protected override void OnRemoved()
+        {
+            base.OnRemoved();
+            if (current == this)
+                current = null;
+        }
+
+        /// <inheritdoc />
+        protected override void FinishSetup()
+        {
+            orientation = GetChildControl<DeviceOrientationControl>("orientation");
             base.FinishSetup();
         }
     }

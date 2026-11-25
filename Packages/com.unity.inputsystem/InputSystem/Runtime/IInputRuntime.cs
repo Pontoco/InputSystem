@@ -115,14 +115,6 @@ namespace UnityEngine.InputSystem.LowLevel
         /// </remarks>
         Action<int, string> onDeviceDiscovered { get; set; }
 
-#if !UNITY_INPUTSYSTEM_SUPPORTS_FOCUS_EVENTS
-        /// <summary>
-        /// Set delegate to call when the application changes focus.
-        /// </summary>
-        /// <seealso cref="Application.focusChanged"/>
-        Action<bool> onPlayerFocusChanged { get; set; }
-#endif
-
         /// <summary>
         /// Flags indicating various focus states for the application and editor.
         /// </summary>
@@ -189,10 +181,8 @@ namespace UnityEngine.InputSystem.LowLevel
         Vector2 screenSize { get; }
         ScreenOrientation screenOrientation { get; }
 
-#if UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA
         bool normalizeScrollWheelDelta { get; set; }
         float scrollWheelDeltaPerTick { get; }
-#endif
 
         // If analytics are enabled, the runtime receives analytics events from the input manager.
         // See InputAnalytics.

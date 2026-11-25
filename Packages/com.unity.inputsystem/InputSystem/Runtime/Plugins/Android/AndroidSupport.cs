@@ -111,6 +111,13 @@ namespace UnityEngine.InputSystem.Android
                     .WithDeviceClass("AndroidSensor")
                     .WithCapability("sensorType", AndroidSensorType.HingeAngle));
 
+            // Device orientation is not an Android hardware sensor; it is reported as its own device
+            // class and maps directly to the base DeviceOrientationSensor layout.
+            InputSystem.RegisterLayoutMatcher("DeviceOrientationSensor",
+                new InputDeviceMatcher()
+                    .WithInterface(kAndroidInterface)
+                    .WithDeviceClass("DeviceOrientation"));
+
             InputSystem.onFindLayoutForDevice += OnFindLayoutForDevice;
         }
 

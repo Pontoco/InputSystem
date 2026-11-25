@@ -8,13 +8,9 @@ You can use the `Mouse` class to control how mouse devices work with your applic
 
 ## Query the last mouse
 
-To query the last used or last added mouse, use [`Mouse.current`](xref:UnityEngine.InputSystem.Mouse.current):
+To query the last used or last added mouse, use [`Mouse.current`](xref:UnityEngine.InputSystem.Mouse.current). `Mouse.current` is `null` if no `Mouse` device is available, for example on most mobile devices. For more information, refer to [Mice on mobile platforms](mouse-introduction.md#mice-on-mobile-platforms).
 
-```c#
-
-   var mouse = Mouse.current;
-
-```
+[!code-cs[currentMouse](../DocCodeSamples.Tests/QueryMouseDevices.cs#currentMouse)]
 
 ## Move the mouse cursor
 
@@ -24,11 +20,7 @@ On desktop platforms (Windows, macOS, Linux, and Universal Windows Platform), yo
 
 To move the cursor to a different position, use [`Mouse.WarpCursorPosition`](xref:UnityEngine.InputSystem.Mouse.WarpCursorPosition(UnityEngine.Vector2)). The coordinates are expressed as Unity screen coordinates, just like [`Mouse.position`](xref:UnityEngine.InputSystem.Pointer.position).
 
-```c#
-
-   Mouse.current.WarpCursorPosition(new Vector2(123, 234));
-
-```
+[!code-cs[warpCursor](../DocCodeSamples.Tests/QueryMouseDevices.cs#warpCursor)]
 
 > [!NOTE]
 > If the cursor is locked, warping the mouse position is only temporary and Unity resets the cursor to the center of the window every frame.

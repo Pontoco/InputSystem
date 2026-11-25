@@ -34,14 +34,14 @@ namespace UnityEngine.InputSystem.Editor
                 m_SelectedControlType = 0;
 
             if (s_ControlTypeLabel == null)
-                s_ControlTypeLabel = EditorGUIUtility.TrTextContent("Control Type", m_ExpectedControlTypeProperty.GetTooltip());
+                s_ControlTypeLabel = L10n.TextContent("Control Type", m_ExpectedControlTypeProperty.tooltip, null, null);
             if (s_ActionTypeLabel == null)
-                s_ActionTypeLabel = EditorGUIUtility.TrTextContent("Action Type", m_ActionTypeProperty.GetTooltip());
+                s_ActionTypeLabel = L10n.TextContent("Action Type", m_ActionTypeProperty.tooltip, null, null);
             if (s_WantsInitialStateCheckLabel == null)
-                s_WantsInitialStateCheckLabel = EditorGUIUtility.TrTextContent("Initial State Check",
+                s_WantsInitialStateCheckLabel = L10n.TextContent("Initial State Check",
                     "Whether in the next input update after the action was enabled, the action should "
                     + "immediately trigger if any of its bound controls are currently in a non-default state. "
-                    + "This check happens implicitly for Value actions but can be explicitly enabled for Button and Pass-Through actions.");
+                    + "This check happens implicitly for Value actions but can be explicitly enabled for Button and Pass-Through actions.", null, null);
         }
 
         protected override void DrawGeneralProperties()

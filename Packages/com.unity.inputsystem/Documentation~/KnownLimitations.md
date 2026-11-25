@@ -26,6 +26,8 @@ The following is a list of known limitations that the Input System currently has
 * (Desktop) We do not yet support distinguishing input from multiple pointers (mouse, pen, touch) or keyboards. There will be a single Mouse, Pen, Touch, and Keyboard device.
 * (Windows) Pen input will not work with Wacom devices if "Windows Ink" support is turned off.
 * (Windows) HID input is not currently supported in 32-bit players. This means that devices such as the PS4 controller will not work in 32-bit standalone players. Use the 64-bit standalone player instead.
+* Joysticks, flight sticks, rudder pedals, and racing wheels are supported only as generic HIDs, so the Input System might not identify all their controls correctly. To map the controls of a specific device, [create a custom device layout](hid-create-custom-layout.md). For more information, refer to [Joystick support](devices-joysticks.md).
+* The Input System doesn't support HID devices that split their input across several reports, use several HID interfaces, or send reports whose size changes. You can't map these devices with a custom layout, because a layout describes a single report with a fixed size.
 * (Android) We only support a single Touchscreen at the moment.
 * Joy-Cons are only supported on Switch.
 * Sensors in the PS4 controller are currently only supported on PS4.

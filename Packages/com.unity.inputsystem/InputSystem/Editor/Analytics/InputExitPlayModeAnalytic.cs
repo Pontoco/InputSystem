@@ -6,10 +6,8 @@ using UnityEngine.Serialization;
 
 namespace UnityEngine.InputSystem.Editor
 {
-#if UNITY_2023_2_OR_NEWER
     [UnityEngine.Analytics.AnalyticInfo(eventName: kEventName, maxEventsPerHour: kMaxEventsPerHour,
         maxNumberOfElements: kMaxNumberOfElements, vendorKey: UnityEngine.InputSystem.InputAnalytics.kVendorKey)]
-#endif // UNITY_2023_2_OR_NEWER
     internal class InputExitPlayModeAnalytic : UnityEngine.InputSystem.InputAnalytics.IInputAnalytic
     {
         public const string kEventName = "input_exit_playmode";
@@ -104,11 +102,7 @@ namespace UnityEngine.InputSystem.Editor
             public bool uses_code_authoring;
         }
 
-#if UNITY_2023_2_OR_NEWER
         public bool TryGatherData(out UnityEngine.Analytics.IAnalytic.IData data, out Exception error)
-#else
-        public bool TryGatherData(out InputAnalytics.IInputAnalyticData data, out Exception error)
-#endif
         {
             try
             {

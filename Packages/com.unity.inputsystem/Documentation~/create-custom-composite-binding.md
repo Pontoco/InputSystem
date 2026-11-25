@@ -86,15 +86,40 @@ The Composite should now appear in the editor UI when you add a binding, and you
         .With("secondpart", "<Gamepad>/buttonNorth");
 ```
 
-To define a custom parameter editor for the Composite, you can derive from  [`InputParameterEditor<TObject>`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor`1).
+To define a custom parameter editor for the Composite, you can derive from [`InputParameterEditor<TObject>`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor`1). 
+
+- To draw the UI in the **Input Actions Editor** window, implement `OnDrawVisualElements`.
+- To draw the UI where the Editor uses IMGUI, such as `InputAction` fields in the **Inspector** window, implement `OnGUI`. Return early unless [`InputSettings.useIMGUIEditorForAssets`](xref:UnityEngine.InputSystem.InputSettings.useIMGUIEditorForAssets) is `true`. Otherwise, the **Input Actions Editor** window displays your controls twice.
+
+For more information, refer to [Customize the Editor UI](write-custom-processors.md#customize-the-editor-ui).
 
 ```CSharp
 #if UNITY_EDITOR
 public class CustomParameterEditor : InputParameterEditor<CustomComposite>
 {
+    // Draws the UI in the Input Actions Editor window, which uses UI Toolkit.
+    public override void OnDrawVisualElements(VisualElement root, Action onChangedCallback)
+    {
+        root.Add(new Label("Custom stuff"));
+        var field = new FloatField("Some Parameter") { value = target.floatParameter };
+        field.RegisterValueChangedCallback(evt =>
+        {
+            target.floatParameter = evt.newValue;
+            // Notify the editor so that it saves the new value.
+            onChangedCallback();
+        });
+        root.Add(field);
+    }
+
+    // Draws the UI where the Editor uses IMGUI, such as InputAction fields in the Inspector window.
     public override void OnGUI()
     {
-        EditorGUILayout.Label("Custom stuff");
+        // The Input Actions Editor window uses OnDrawVisualElements instead.
+        // Without this check, it displays the controls twice.
+        if (!InputSystem.settings.useIMGUIEditorForAssets)
+            return;
+
+        EditorGUILayout.LabelField("Custom stuff");
         target.floatParameter = EditorGUILayout.FloatField("Some Parameter", target.floatParameter);
     }
 }

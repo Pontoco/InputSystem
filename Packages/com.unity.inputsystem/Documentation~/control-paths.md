@@ -4,7 +4,7 @@ uid: input-system-control-paths
 
 # Control paths
 
-The Input System can look up controls using textual paths. [Bindings](bindings.md) on Input [Actions](actions.md) rely on this feature to identify the control(s) they read input from. For example, `<Gamepad>/leftStick/x` means "X control on left stick of gamepad". However, you can also use them for lookup directly on controls and devices, or to let the Input System search for controls among all devices using [`InputSystem.FindControls`](xref:UnityEngine.InputSystem.InputSystem.FindControls(System.String)):
+The Input System can look up controls using textual paths. [Bindings](bindings.md) on Input [Actions](Actions.md) rely on this feature to identify the control(s) they read input from. For example, `<Gamepad>/leftStick/x` means "X control on left stick of gamepad". However, you can also use them for lookup directly on controls and devices, or to let the Input System search for controls among all devices using [`InputSystem.FindControls`](xref:UnityEngine.InputSystem.InputSystem.FindControls(System.String)):
 
 At runtime, the Input System performs a look-up of all control paths against the currently connected devices to discover which controls match the ones specified in the paths. This process is called [binding resolution](binding-resolution.md).
 
@@ -57,47 +57,29 @@ The following table explains the use of each field:
 
 Here are examples of control paths:
 
-```csharp
-// Matches all gamepads (also gamepads *based* on the Gamepad layout):
-"<Gamepad>"
-// Matches the "Submit" control on all devices:
-"*/"
-// Matches the key that prints the "a" character on the current keyboard layout:
-"<Keyboard>/#(a)"
-// Matches the X axis of the left stick on a gamepad.
-"<Gamepad>/leftStick/x"
-// Matches the orientation control of the right-hand XR controller:
-"<XRController>/orientation"
-// Matches all buttons on a gamepad.
-"<Gamepad>/<Button>"
-```
+[!code-cs[pathExamples](../DocCodeSamples.Tests/ControlPaths.cs#pathExamples)]
 
 ### Wildcard characters
 
 If you enter a control path as text, you can use the wildcard asterisk character (`*`) to match multiple controls in the hierarchy specified. For example, you can use `<Touchscreen>/touch*/press` to bind to any finger pressed on the touchscreen, instead of individually binding to `<Touchscreen>/touch0/press`, `<Touchscreen>/touch1/press` and each other numbered touch separately.
 
 
+## Find the path of a control
+
+To find the control path of a control, use one of the following methods:
+
+- In the **Input Actions Editor** window, select a binding, open the **Path** dropdown in the **Binding Properties** panel, then select **Listen** and actuate the control on your device. For more information, refer to [Select the control path using the listen feature](select-control-binding.md#select-the-control-path-using-the-listen-feature).
+- In the **Input Debugger** window, open a device. The **Layout** field shows the layout of the device, and the **Controls** section lists its controls by name. To build a control path, put the layout in angle brackets, then add the names of the controls, separated by `/`. For example, `<XInputControllerWindows>/leftStick/x` matches the left stick of an Xbox controller on Windows. To match the same control on every gamepad, use a base layout instead, such as `<Gamepad>/leftStick/x`. For more information, refer to [Debug a device](debug-device.md).
+- In the **Input Debugger** window, expand a layout in the **Layouts** list to view the controls it defines. For more information, refer to [Debug layouts](debug-layouts.md).
+- In code, read the [`InputControl.path`](xref:UnityEngine.InputSystem.InputControl.path) property. For more information, refer to [Access from code](#access-from-code).
+
 ## Access from code
 
 You can access the literal path of a given control with its [`InputControl.path`](xref:UnityEngine.InputSystem.InputControl.path) property. If you need to, you can manually parse a control path into its components using the [`InputControlPath.Parse(path)`](xref:UnityEngine.InputSystem.InputControlPath.Parse(System.String)) API:
 
 
-```CSharp
-var parsed = InputControlPath.Parse("<XRController>{LeftHand}/trigger").ToArray();
-
-Debug.Log(parsed.Length); // Prints 2.
-Debug.Log(parsed[0].layout); // Prints "XRController".
-Debug.Log(parsed[0].name); // Prints an empty string.
-Debug.Log(parsed[0].usages.First()); // Prints "LeftHand".
-Debug.Log(parsed[1].layout); // Prints null.
-Debug.Log(parsed[1].name); // Prints "trigger".
-```
+[!code-cs[parse](../DocCodeSamples.Tests/ControlPaths.cs#parse)]
 
 You can use control paths to directly reference controls, or to let the Input System search for Controls among all devices using [`InputSystem.FindControls`](xref:UnityEngine.InputSystem.InputSystem).
 
-```CSharp
-var gamepad = Gamepad.all[0];
-var leftStickX = gamepad["leftStick/x"];
-var submitButton = gamepad["{Submit}"];
-var allSubmitButtons = InputSystem.FindControls("*/{Submit}");
-```
+[!code-cs[findcontrols](../DocCodeSamples.Tests/ControlPaths.cs#findcontrols)]

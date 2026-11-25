@@ -1,4 +1,3 @@
-#if UNITY_2023_2_OR_NEWER // UnityEngine.InputForUI Module unavailable in earlier releases
 using System;
 using System.Collections.Generic;
 using Unity.IntegerTime;
@@ -45,16 +44,25 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         PointerState m_TouchState;
         bool m_SeenTouchEvents;
 
+        struct PressedInput
+        {
+            public InputActionState actionState;
+            public int bindingIndex;
+            public InputControl control;
+            public EventSource eventSource;
+            public PointerEvent.Button button;
+            public int pointerIndex;
+        }
+
+        readonly Dictionary<(InputActionState, int, InputControl), PressedInput> m_PressedInputs = new Dictionary<(InputActionState, int, InputControl), PressedInput>();
+        readonly List<(InputActionState, int, InputControl)> m_ReleasedInputs = new List<(InputActionState, int, InputControl)>();
+
         const float k_SmallestReportedMovementSqrDist = 0.01f;
 
         NavigationEventRepeatHelper m_RepeatHelper = new();
         bool m_ResetSeenEventsOnUpdate;
 
-#if UNITY_INPUT_SYSTEM_INPUT_MODULE_SCROLL_DELTA
         const float kScrollUGUIScaleFactor = UIElements.WheelEvent.scrollDeltaPerTick;
-#else
-        const float kScrollUGUIScaleFactor = 3.0f;
-#endif
 
         static Action<InputActionAsset> s_OnRegisterActions;
 
@@ -69,8 +77,6 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
 
         [RuntimeInitializeOnLoadMethod(loadType: RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Bootstrap() {} // Empty function. Exists only to invoke the static class constructor in Runtime Players
-
-        EventModifiers m_EventModifiers => m_InputEventPartialProvider._eventModifiers;
 
         DiscreteTime m_CurrentTime => (DiscreteTime)Time.timeAsRational;
 
@@ -90,6 +96,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
 
             m_TouchState.Reset();
             m_SeenTouchEvents = false;
+            m_PressedInputs.Clear();
 
             SelectInputActionAsset();
             RegisterActions();
@@ -136,6 +143,9 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
 #endif
 
             m_InputEventPartialProvider.Update();
+
+            // Releases that happen while the click actions are disabled never reach the callbacks
+            ForgetReleasedInputs();
 
             // Sort events added by input actions callbacks, based on type.
             // This is necessary to ensure that events are dispatched in the correct order.
@@ -203,7 +213,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
             else
             {
-                if (m_RepeatHelper.ShouldSendMoveEvent(currentTime, direction, axesButtonWerePressed))
+                if (m_RepeatHelper.ShouldSendMoveEvent(new DiscreteTime(Time.unscaledTimeAsDouble), direction, axesButtonWerePressed))
                 {
                     EventProvider.Dispatch(Event.From(new NavigationEvent
                     {
@@ -212,7 +222,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                         timestamp = currentTime,
                         eventSource = GetEventSource(GetActiveDeviceFromDirection(direction)),
                         playerId = k_DefaultPlayerId,
-                        eventModifiers = m_EventModifiers
+                        eventModifiers = GetEventModifiers()
                     }));
                 }
             }
@@ -381,7 +391,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 timestamp = currentTime,
                 eventSource = eventSource,
                 playerId = k_DefaultPlayerId,
-                eventModifiers = m_EventModifiers
+                eventModifiers = GetEventModifiers()
             };
         }
 
@@ -500,7 +510,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                     timestamp = m_CurrentTime,
                     eventSource = eventSource,
                     playerId = k_DefaultPlayerId,
-                    eventModifiers = m_EventModifiers
+                    eventModifiers = GetEventModifiers()
                 }));
 
                 // only record if we send an event
@@ -519,7 +529,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 timestamp = m_CurrentTime,
                 eventSource = GetEventSource(ctx),
                 playerId = k_DefaultPlayerId,
-                eventModifiers = m_EventModifiers
+                eventModifiers = GetEventModifiers()
             }));
         }
 
@@ -532,27 +542,78 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 timestamp = m_CurrentTime,
                 eventSource = GetEventSource(ctx),
                 playerId = k_DefaultPlayerId,
-                eventModifiers = m_EventModifiers
+                eventModifiers = GetEventModifiers()
             }));
         }
 
-        void OnClickPerformed(InputAction.CallbackContext ctx, EventSource eventSource, PointerEvent.Button button)
+        // Composite parts report the value of the whole composite
+        static unsafe (InputActionState, int, InputControl) GetPressedInputKey(InputAction.CallbackContext ctx)
         {
-            ref var state = ref GetPointerStateForSource(eventSource);
+            var bindingState = ctx.m_State.bindingStates[ctx.bindingIndex];
+            return bindingState.isPartOfComposite
+                ? (ctx.m_State, bindingState.compositeOrCompositeBindingIndex, null)
+                : (ctx.m_State, ctx.bindingIndex, ctx.control);
+        }
 
-            var asTouchscreenDevice = ctx.control.device is Touchscreen ? (Touchscreen)ctx.control.device : null;
-            var asTouchControl = ctx.control is TouchControl ? (TouchControl)ctx.control : null;
-            var pointerIndex = FindTouchFingerIndex(asTouchscreenDevice, ctx);
+        // Control indices change when bindings are re-resolved, such as when a device is added
+        static unsafe bool IsStillPressed(PressedInput pressedInput)
+        {
+            var actionState = pressedInput.actionState;
+            var bindingIndex = pressedInput.bindingIndex;
+            if (bindingIndex >= actionState.totalBindingCount)
+                return false;
 
+            // Reading any control of a composite part evaluates the whole composite, which can outlive the triggering control
+            var bindingState = actionState.bindingStates[bindingIndex];
+            if (bindingState.isPartOfComposite)
+                return bindingState.controlCount > 0 && actionState.ReadValueAsButton(bindingIndex, bindingState.controlStartIndex);
+
+            if (!pressedInput.control.device.added)
+                return false;
+
+            var controlIndex = actionState.FindControlIndexOnBinding(bindingIndex, pressedInput.control);
+            return controlIndex != InputActionState.kInvalidIndex &&
+                actionState.ReadValueAsButton(bindingIndex, controlIndex);
+        }
+
+        void ForgetReleasedInputs()
+        {
+            foreach (var pressed in m_PressedInputs)
+            {
+                if (!IsStillPressed(pressed.Value))
+                    m_ReleasedInputs.Add(pressed.Key);
+            }
+
+            foreach (var key in m_ReleasedInputs)
+            {
+                if (m_PressedInputs.Remove(key, out var pressedInput))
+                    DispatchButtonReleased(pressedInput);
+            }
+            m_ReleasedInputs.Clear();
+        }
+
+        void DispatchButtonReleased(in PressedInput pressedInput)
+        {
             m_ResetSeenEventsOnUpdate = true;
-            if (asTouchControl != null || asTouchscreenDevice != null)
-                m_SeenTouchEvents = true;
 
-            var wasPressed = state.ButtonsState.Get(button);
-            var isPressed = ctx.ReadValueAsButton();
-            state.OnButtonChange(m_CurrentTime, button, wasPressed, isPressed);
+            ref var state = ref GetPointerStateForSource(pressedInput.eventSource);
 
-            DispatchFromCallback(Event.From(new PointerEvent
+            // The pointer can move without Point callbacks, such as while the UI map is disabled
+            if (pressedInput.control.device is Pointer pointer && pointer.added)
+            {
+                var positionControl = pressedInput.control.parent is TouchControl touch ? touch.position : pointer.position;
+                var displayIndex = pointer.displayIndex.ReadValue();
+                state.OnMove(m_CurrentTime, ScreenBottomLeftToPanelPosition(positionControl.ReadValue(), displayIndex), displayIndex);
+            }
+
+            var wasPressed = state.ButtonsState.Get(pressedInput.button);
+            state.OnButtonChange(m_CurrentTime, pressedInput.button, wasPressed, false);
+            DispatchFromCallback(CreateButtonEvent(ref state, false, pressedInput.eventSource, pressedInput.button, pressedInput.pointerIndex));
+        }
+
+        Event CreateButtonEvent(ref PointerState state, bool isPressed, EventSource eventSource, PointerEvent.Button button, int pointerIndex)
+        {
+            return Event.From(new PointerEvent
             {
                 type = isPressed ? PointerEvent.Type.ButtonPressed : PointerEvent.Type.ButtonReleased,
                 pointerIndex = pointerIndex,
@@ -570,8 +631,85 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 timestamp = m_CurrentTime,
                 eventSource = eventSource,
                 playerId = k_DefaultPlayerId,
-                eventModifiers = m_EventModifiers
-            }));
+                eventModifiers = GetEventModifiers()
+            });
+        }
+
+        // IMGUI has one flag per modifier: it sets both side bits, and sets them again only once both are clear,
+        // so clearing a released side in the stored value would hide that side when pressed again; filter a copy instead
+        EventModifiers GetEventModifiers()
+        {
+            var modifiers = m_InputEventPartialProvider._eventModifiers;
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.LeftShift, Key.LeftShift);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.RightShift, Key.RightShift);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.LeftCtrl, Key.LeftCtrl);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.RightCtrl, Key.RightCtrl);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.LeftAlt, Key.LeftAlt);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.RightAlt, Key.RightAlt);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.LeftMeta, Key.LeftMeta);
+            ClearIfReleased(ref modifiers, EventModifiers.Modifiers.RightMeta, Key.RightMeta);
+            return modifiers;
+        }
+
+        static void ClearIfReleased(ref EventModifiers modifiers, EventModifiers.Modifiers modifier, Key key)
+        {
+            if (modifiers.IsPressed(modifier) && IsReleasedOnAllKeyboards(key))
+                modifiers.SetPressed(modifier, false);
+        }
+
+        // Keyboard.current is the last keyboard used, which may not be the one holding the key
+        static bool IsReleasedOnAllKeyboards(Key key)
+        {
+            var foundKeyboard = false;
+            var devices = InputSystem.devices;
+            for (var i = 0; i < devices.Count; ++i)
+            {
+                if (devices[i] is Keyboard keyboard)
+                {
+                    if (keyboard[key].isPressed)
+                        return false;
+                    foundKeyboard = true;
+                }
+            }
+            return foundKeyboard;
+        }
+
+        void OnClickPerformed(InputAction.CallbackContext ctx, EventSource eventSource, PointerEvent.Button button)
+        {
+            ref var state = ref GetPointerStateForSource(eventSource);
+
+            var asTouchscreenDevice = ctx.control.device is Touchscreen ? (Touchscreen)ctx.control.device : null;
+            var asTouchControl = ctx.control is TouchControl ? (TouchControl)ctx.control : null;
+            var pointerIndex = FindTouchFingerIndex(asTouchscreenDevice, ctx);
+
+            // Pass-through actions also report state changes that keep the value, such as a touch phase change
+            var isPressed = ctx.ReadValueAsButton();
+            var key = GetPressedInputKey(ctx);
+            if (isPressed)
+            {
+                var pressedInput = new PressedInput
+                {
+                    actionState = ctx.m_State,
+                    bindingIndex = ctx.bindingIndex,
+                    control = ctx.control,
+                    eventSource = eventSource,
+                    button = button,
+                    pointerIndex = pointerIndex,
+                };
+                if (!m_PressedInputs.TryAdd(key, pressedInput))
+                    return;
+            }
+            else if (!m_PressedInputs.Remove(key))
+                return;
+
+            m_ResetSeenEventsOnUpdate = true;
+            if (asTouchControl != null || asTouchscreenDevice != null)
+                m_SeenTouchEvents = true;
+
+            var wasPressed = state.ButtonsState.Get(button);
+            state.OnButtonChange(m_CurrentTime, button, wasPressed, isPressed);
+
+            DispatchFromCallback(CreateButtonEvent(ref state, isPressed, eventSource, button, pointerIndex));
         }
 
         void OnLeftClickPerformed(InputAction.CallbackContext ctx) => OnClickPerformed(ctx, GetEventSource(ctx), PointerEvent.Button.MouseLeft);
@@ -627,7 +765,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 timestamp = m_CurrentTime,
                 eventSource = EventSource.Mouse,
                 playerId = k_DefaultPlayerId,
-                eventModifiers = m_EventModifiers
+                eventModifiers = GetEventModifiers()
             }));
         }
 
@@ -751,4 +889,3 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         }
     }
 }
-#endif // UNITY_2023_2_OR_NEWER

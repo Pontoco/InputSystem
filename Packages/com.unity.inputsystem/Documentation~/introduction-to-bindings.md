@@ -4,15 +4,32 @@ uid: input-system-bindings-intro
 
 # Introduction to bindings
 
-![A flowchart showing the general workflow of the Input System, with icons representing the different concepts. It starts with the User icon, which then leads into the Input Device and its Controls icon. This then leads into the Action Map and Actions concept. The Input Device and Action Map and Actions icons are collectively grouped under the Binding header. This leads into the final icon representing your action code.](Images/ConceptsOverview.png)
+Understand how bindings connect actions to controls, and the difference between simple and composite bindings.
 
-A **binding** represents a connection between an [Action](actions.md) and one or more [Controls](controls.md) identified by a [Control path](./control-paths.md). For example, the right trigger of a gamepad (a control) might be bound to an an action named "accelerate", so that pulling the right trigger causes a car to accelerate in your game.
+A binding connects an [action](Actions.md) to one or more [controls](controls.md), which the binding identifies with a [control path](control-paths.md). For example, a binding can connect the right trigger of a gamepad to an action named `Accelerate`, so that pulling the right trigger makes a car accelerate in your application. Bindings are either simple or composite, and an action can have several of them.
 
-You can add multiple bindings to an action, which is generally useful for supporting multiple types of input device. For example, in the default set of actions, the "Move" action has a binding to the left gamepad stick and the WASD keys, which means input through any of these bindings will perform the action.
+![A flowchart of the Input System. A user operates the controls of a device. A binding connects those controls to the actions in an action map, and your code responds to the actions.](Images/ConceptsOverview.png)<br/>
+_Bindings connect the controls on a device to the actions in an action map._
 
-You can also bind multiple controls from the same device to an action. For example, both the left and right trigger of a gamepad could be mapped to the same action, so that pulling either trigger has the same result in your game.
+## Simple and composite bindings
 
-![The default "move" action with its multiple bindings highlighted](./Images/ActionWithMultipleBindings.png)<br/>
-_The default "Move" action in the Actions Editor window, displaying the multiple bindings associated with it._
+The Input System has two types of binding:
 
-You can also set up [Composite](composite-bindings.md) bindings, which don't bind to the controls themselves, but receive their input from **Part Bindings** and then return a value representing a composition of those inputs. For example, the right trigger on the gamepad can act as a strength multiplier on the value of the left stick.
+- A simple binding connects an action directly to the controls that match its control path. For example, a simple binding can connect a gamepad stick to a `Move` action, or a gamepad button to a `Jump` action.
+- A composite binding combines several controls into a single value. For example, the **W**, **A**, **S**, and **D** keys can form a 2D vector for a `Move` action. A composite binding doesn't bind to controls itself. Instead, each of its parts is a simple binding. For more information, refer to [Composite bindings](composite-bindings.md).
+
+## Multiple bindings on one action
+
+You can add multiple bindings to an action, so that the action responds to more than one type of input device. For example, in the [default actions](default-actions.md), the `Move` action has bindings for the left stick of a gamepad, the **W**, **A**, **S**, and **D** keys and the arrow keys, an XR controller, and a joystick. Input through any of these bindings performs the action.
+
+You can also bind multiple controls from the same device to an action. For example, you can bind both the left and right triggers of a gamepad to the same action, so that pulling either trigger has the same result in your application.
+
+![The Actions panel of the Input Actions Editor window, with the four bindings of the default Move action highlighted.](Images/ActionWithMultipleBindings.png)<br/>
+_The default `Move` action in the **Input Actions Editor** window, with its four bindings._
+
+## Additional resources
+
+- [Add, duplicate, or delete a binding](add-duplicate-delete-binding.md)
+- [Select a control for a binding](select-control-binding.md)
+- [Binding resolution](binding-resolution.md)
+- [Bindings in code](configure-bindings-from-code.md)

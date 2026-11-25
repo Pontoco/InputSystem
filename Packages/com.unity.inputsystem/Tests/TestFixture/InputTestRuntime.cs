@@ -112,7 +112,7 @@ namespace UnityEngine.InputSystem
         public unsafe void QueueEvent(InputEvent* eventPtr)
         {
             var eventSize = eventPtr->sizeInBytes;
-            var alignedEventSize = eventSize.AlignToMultipleOf(4);
+            var alignedEventSize = eventSize.AlignToMultipleOf(InputEvent.kAlignment);
 
             lock (m_Lock)
             {
@@ -237,17 +237,8 @@ namespace UnityEngine.InputSystem
         public void InitializeFocusState()
         {
             // Testing should start in focus and individual tests can change this test runtime to lose focus
-            // by calling InvokePlayerFocusChanged via InputTestFixture.ScheduleFocusChangedEvent.
+            // by queueing an InputFocusEvent via InputTestFixture.ScheduleFocusChangedEvent.
             m_FocusState = FocusFlags.ApplicationFocus;
-        }
-
-        public void InvokePlayerFocusChanged(bool newFocusState)
-        {
-            m_FocusState = newFocusState
-                ? m_FocusState | FocusFlags.ApplicationFocus
-                : m_FocusState & ~FocusFlags.ApplicationFocus;
-
-            onPlayerFocusChanged?.Invoke(newFocusState);
         }
 
         public int ReportNewInputDevice(string deviceDescriptor, int deviceId = InputDevice.InvalidDeviceId)
@@ -358,7 +349,6 @@ namespace UnityEngine.InputSystem
 #endif
         public Action<int, string> onDeviceDiscovered { get; set; }
         public Action onShutdown { get; set; }
-        public Action<bool> onPlayerFocusChanged { get; set; }
         public FocusFlags focusState { get { return m_FocusState; } set { m_FocusState = value; } }
         public bool isPlayerFocused => (m_FocusState & FocusFlags.ApplicationFocus) != 0;
         public float pollingFrequency { get; set; } = 60.0f; // At least 60 Hz by default
@@ -435,9 +425,7 @@ namespace UnityEngine.InputSystem
 
         public void SendAnalytic(InputAnalytics.IInputAnalytic analytic)
         {
-            #if UNITY_2023_2_OR_NEWER
-
-            // Mimic editor analytics for Unity 2023.2+ invoking TryGatherData to send
+            // Mimic editor analytics by invoking TryGatherData to send
             var analyticInfoAttribute = analytic.GetType().GetCustomAttributes(
                 typeof(AnalyticInfoAttribute), true).FirstOrDefault() as AnalyticInfoAttribute;
             var info = analytic.info;
@@ -450,18 +438,6 @@ namespace UnityEngine.InputSystem
                 onSendAnalyticsEvent?.Invoke(analyticInfoAttribute.eventName, data);
             else if (ex != null)
                 throw ex; // rethrow for visibility in test scope
-
-            #else
-
-            var info = analytic.info;
-            onRegisterAnalyticsEvent?.Invoke(info.Name, info.MaxEventsPerHour, info.MaxNumberOfElements);
-
-            if (analytic.TryGatherData(out var data, out var error))
-                onSendAnalyticsEvent?.Invoke(info.Name, data);
-            else
-                throw error; // For visibility in tests
-
-            #endif // UNITY_2023_2_OR_NEWER
         }
 
         #endif // UNITY_ANALYTICS || UNITY_EDITOR

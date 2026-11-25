@@ -298,7 +298,7 @@ namespace UnityEngine.InputSystem.LowLevel
             if (numRemainingEvents > 1)
             {
                 // Don't perform safety check in non-debug builds.
-                #if DEBUG
+                #if UNITY_ENABLE_CHECKS
                 newReadPos = InputEvent.GetNextInMemoryChecked(currentReadPos, ref this);
                 #else
                 newReadPos = InputEvent.GetNextInMemory(currentReadPos);
@@ -314,7 +314,7 @@ namespace UnityEngine.InputSystem.LowLevel
                 var numBytes = currentReadPos->sizeInBytes;
                 if (currentReadPos != currentWritePos)
                     UnsafeUtility.MemMove(currentWritePos, currentReadPos, numBytes);
-                currentWritePos = (InputEvent*)((byte*)currentWritePos + numBytes.AlignToMultipleOf(4));
+                currentWritePos = (InputEvent*)((byte*)currentWritePos + numBytes.AlignToMultipleOf(InputEvent.kAlignment));
                 ++numEventsRetainedInBuffer;
             }
 

@@ -92,11 +92,7 @@ extern "C" int _iOSStepCounterIsAvailable()
 
 extern "C" int _iOSStepCounterGetAuthorizationStatus()
 {
-    if (@available(iOS 11.0, *))
-    {
-        return (int)[CMPedometer authorizationStatus];
-    }
-    return 0;
+    return (int)[CMPedometer authorizationStatus];
 }
 
 extern "C" int _iOSStepCounterEnable(int deviceId, iOSStepCounterWrapper::iOSStepCounterCallbacks* callbacks, int sizeOfCallbacks)
@@ -121,21 +117,18 @@ extern "C" int _iOSStepCounterEnable(int deviceId, iOSStepCounterWrapper::iOSSte
         return kResultFailure;
     }
 
-    if (@available(iOS 11.0, *))
+    if ([CMPedometer authorizationStatus] == CMAuthorizationStatusRestricted)
     {
-        if ([CMPedometer authorizationStatus] == CMAuthorizationStatusRestricted)
-        {
-            STEP_COUNTER_LOG(@"Step Counter was restricted.");
-            return kResultFailure;
-        }
-
-        if ([CMPedometer authorizationStatus] == CMAuthorizationStatusDenied)
-        {
-            STEP_COUNTER_LOG(@"Step Counter was denied. Enable Motion & Fitness under app settings.");
-            return kResultFailure;
-        }
-        // Do nothing for Authorized and NotDetermined
+        STEP_COUNTER_LOG(@"Step Counter was restricted.");
+        return kResultFailure;
     }
+
+    if ([CMPedometer authorizationStatus] == CMAuthorizationStatusDenied)
+    {
+        STEP_COUNTER_LOG(@"Step Counter was denied. Enable Motion & Fitness under app settings.");
+        return kResultFailure;
+    }
+    // Do nothing for Authorized and NotDetermined
 
     // Note: After installation this function will prompt a dialog asking about Motion & Fitness authorization
     //       If user denies the prompt, there will be an error in startPedometerUpdatesFromDate callback

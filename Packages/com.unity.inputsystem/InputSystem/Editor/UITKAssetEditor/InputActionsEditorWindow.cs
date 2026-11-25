@@ -37,7 +37,6 @@ namespace UnityEngine.InputSystem.Editor
 
         // Unity 6.3 changed signature of OpenAsset, and now it accepts entity id instead of instance id.
         [OnOpenAsset]
-#if UNITY_6000_3_OR_NEWER
         public static bool OpenAsset(EntityId entityId, int line)
         {
             if (!InputActionImporter.IsInputActionAssetPath(AssetDatabase.GetAssetPath(entityId)))
@@ -45,17 +44,6 @@ namespace UnityEngine.InputSystem.Editor
 
             return OpenAsset(EditorUtility.EntityIdToObject(entityId));
         }
-
-#else
-        public static bool OpenAsset(int instanceId, int line)
-        {
-            if (!InputActionImporter.IsInputActionAssetPath(AssetDatabase.GetAssetPath(instanceId)))
-                return false;
-
-            return OpenAsset(EditorUtility.InstanceIDToObject(instanceId));
-        }
-
-#endif
 
         private static bool OpenAsset(Object obj)
         {

@@ -4,13 +4,18 @@ uid: input-system-default-value-properties
 
 # Default value properties
 
-|Property|Description|
+Customize the default values that processors and interactions use when you don't set a value on them, such as how far the user must press a trigger before it counts as pressed.
+
+To find these properties, go to **Edit** > **Project Settings** > **Input System Package**.
+
+|**Property**|**Description**|
 |----|-----------|
-|Default Deadzone Min|The default minimum value for [Stick Deadzone](built-in-processors.md) or [Axis Deadzone](built-in-processors.md) processors when no `min` value is explicitly set on the processor.|
-|Default Deadzone Max|The default maximum value for [Stick Deadzone](built-in-processors.md) or [Axis Deadzone](built-in-processors.md) processors when no `max` value is explicitly set on the processor.|
-|Default Button Press Point|The default [press point](xref:UnityEngine.InputSystem.Controls.ButtonControl) for [Button Controls](xref:UnityEngine.InputSystem.Controls.ButtonControl), and for various [Interactions](Interactions.md). For button Controls which have analog physics inputs (such as triggers on a gamepad), this configures how far they need to be held down for the system to consider them pressed.|
-|Default Tap Time|Default duration for [Tap](built-in-interactions.md#tap) and [MultiTap](built-in-interactions.md#multitap) Interactions. Also used by by touchscreen Devices to distinguish taps from to new touches.|
-|Default Slow Tap Time|Default duration for [SlowTap](built-in-interactions.md#tap) Interactions.|
-|Default Hold Time|Default duration for [Hold](built-in-interactions.md#hold) Interactions.|
-|Tap Radius|Maximum distance between two finger taps on a touchscreen Device for the system to consider this a tap of the same touch (as opposed to a new touch).|
-|Multi Tap Delay Time|Default delay between taps for [MultiTap](built-in-interactions.md#multitap) Interactions. Also used by touchscreen Devices to count multi-taps (Refer to [`TouchControl.tapCount`](xref:UnityEngine.InputSystem.Controls.TouchControl)).|
+|**Default Deadzone Min**|Sets the default minimum value for [Stick Deadzone](built-in-processors.md) and [Axis Deadzone](built-in-processors.md) processors that don't set a `min` value. The default is `0.125`.|
+|**Default Deadzone Max**|Sets the default maximum value for [Stick Deadzone](built-in-processors.md) and [Axis Deadzone](built-in-processors.md) processors that don't set a `max` value. The default is `0.925`.|
+|**Default Button Press Point**|Sets the default [press point](xref:UnityEngine.InputSystem.Controls.ButtonControl) for [button controls](xref:UnityEngine.InputSystem.Controls.ButtonControl) and for [interactions](Interactions.md). For buttons with analog physical inputs, such as the triggers on a gamepad, this is how far the user must press the button for the Input System to consider it pressed. The default is `0.5`.|
+|**Button Release Threshold**|Sets the percentage of the press point at which the Input System considers a button released again. At `1`, the release point is the same as the press point. At `0`, the user must release the button fully before they can press it again. The default is `0.75`.<br/><br/>Because the threshold is a percentage, it also applies to custom press points, such as the press point of a [Press interaction](built-in-interactions.md#press).|
+|**Default Tap Time**|Sets the default duration, in seconds, for [Tap](built-in-interactions.md#tap) and [MultiTap](built-in-interactions.md#multitap) interactions. Touchscreen devices also use it to tell taps apart from new touches. The default is `0.2`.|
+|**Default Slow Tap Time**|Sets the default duration, in seconds, for [SlowTap](built-in-interactions.md#slowtap) interactions. The default is `0.5`.|
+|**Default Hold Time**|Sets the default duration, in seconds, for [Hold](built-in-interactions.md#hold) interactions. The default is `0.4`.|
+|**Tap Radius**|Sets the maximum distance between two finger taps on a touchscreen for the Input System to consider them taps of the same touch, rather than a new touch. The default is `5`.|
+|**MultiTap Delay Time**|Sets the default delay, in seconds, between taps for [MultiTap](built-in-interactions.md#multitap) interactions. Touchscreen devices also use it to count multiple taps. For more information, refer to [`TouchControl.tapCount`](xref:UnityEngine.InputSystem.Controls.TouchControl). The default is `0.75`.|

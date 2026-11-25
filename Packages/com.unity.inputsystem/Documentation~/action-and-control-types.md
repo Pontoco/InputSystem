@@ -16,6 +16,6 @@ Actions have an **Action Type** and **Control Type** which you can configure in 
 ## Additional resources
 
 - [Control types reference](control-types-reference.md)
-- [Actions](actions.md)
+- [Actions](Actions.md)
 - [Bindings](bindings.md)
 - [Input Actions Editor references](actions-editor.md)
