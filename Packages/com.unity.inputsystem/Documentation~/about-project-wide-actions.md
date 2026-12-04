@@ -12,7 +12,7 @@ Unless you have specific project requirements that require more than one action 
 
 ## Edit project-wide actions
 
-After you have created and assigned project-wide actions, the Input System Package page in Project Settings displays the **Actions Editor** interface. Read more about how to use the [Actions Editor](actions-editor.md) to configure your actions.
+After you have created and assigned project-wide actions, the Input System Package page in Project Settings displays the **Input Actions Editor** interface. Read more about how to use the [Input Actions Editor](input-actions-editor-window-reference.md) to configure your actions.
 
 ![image alt text](./Images/ProjectSettingsInputActionsSimpleShot.png)
 *The Input System Package Project Settings after creating and assigning the default actions*
@@ -29,4 +29,4 @@ For example, you can get a reference to an action named "Move" in your project-w
 Project-wide actions are also enabled by default. The Input System enables them:
 
  - When your app starts.
- - In the Editor, each time you enter Play mode, including when domain reload is disabled.
+ - In the Unity Editor, each time you enter Play mode, including when domain reload is disabled.

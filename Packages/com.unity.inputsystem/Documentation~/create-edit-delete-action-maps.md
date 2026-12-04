@@ -8,7 +8,7 @@ Action maps provide a way to group collections of Actions that represent differe
 
 Actions must belong to an action map, therefore if you are starting with an empty Actions Asset, you must create an action map before you can create any actions.
 
-The Action Maps section on the left side of the [Actions Editor window](./actions-editor.md) allows you to create, rename, delete, and duplicate action maps.
+The Action Maps section on the left side of the [Input Actions Editor window](./input-actions-editor-window-reference.md) allows you to create, rename, delete, and duplicate action maps.
 
 * To add a new action map, select the Add (+) icon in the header of the Action Map panel.
 * To rename an existing action map, either long-click the name, or right-click the action map and select __Rename__ from the context menu. Note that action map names can't contain slashes  (`/`).

@@ -4,7 +4,7 @@ uid: input-system-devices
 
 # Devices
 
-You can configure and respond to a variety of input devices in the Actions Editor window, but each type of device has its own unique features that sometimes require special handling, such as touches on a touchscreen, or text input on a keyboard.
+You can configure and respond to a variety of input devices in the Input Actions Editor window, but each type of device has its own unique features that sometimes require special handling, such as touches on a touchscreen, or text input on a keyboard.
 
 Learn about supported input devices and their unique features in this section.
 

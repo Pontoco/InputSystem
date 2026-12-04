@@ -8,4 +8,4 @@ You can manually create and configure actions entirely in code, including assign
 
 [!code-cs[configurefromcode](../DocCodeSamples.Tests/ConfigureInputfromCode.cs#configurefromcode)]
 
-Any action that you create in this way during Play mode doesn't persist in the input action asset after you exit Play mode. This means you can test your application in a realistic manner in the Editor without having to worry about inadvertently modifying the asset.
+Any action that you create in this way during Play mode doesn't persist in the input action asset after you exit Play mode. This means you can test your application in a realistic manner in the Unity Editor without having to worry about inadvertently modifying the asset.

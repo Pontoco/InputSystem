@@ -67,7 +67,7 @@ When you change bindings or a [binding mask](xref:UnityEngine.InputSystem.InputA
 1. Resolves the bindings again.
 1. Re-enables the actions that were enabled. Actions that use [initial state checks](binding-initial-state-checks.md) respond immediately to controls that are already actuated.
 
-[Control scheme auto-switching](device-assignments.md#control-scheme-auto-switching) is a common cause of binding changes. When the scheme switches, `PlayerInput` pairs the devices for the new scheme and sets a binding mask for it, which cancels any actions in progress. Code that listens only for `performed` receives no event for the interrupted press. To handle the interruption, listen for `canceled`.
+[Control scheme auto-switching](device-assignments.md#control-scheme-auto-switching) is a common cause of binding changes. When the scheme switches, `PlayerInput` pairs the devices for the new scheme and sets a binding mask for that scheme. If the scheme includes a gamepad, `PlayerInput` also pairs the gamepad's motion sensors, if the platform reports them. The new binding mask cancels any actions in progress. Code that listens only for `performed` receives no event for the interrupted press. To handle the interruption, listen for `canceled`.
 
 ## Additional resources
 

@@ -14,16 +14,16 @@ In single-player mode, if the actions asset defines [Control Schemes](control-sc
 
 To disable this behavior, do one of the following:
 
-- In the **Inspector** window, uncheck **Auto-Switch**. 
+- In the **Inspector** window, uncheck **Auto-Switch**.
 - In code, set [`PlayerInput.neverAutoSwitchControlSchemes`](xref:UnityEngine.InputSystem.PlayerInput.neverAutoSwitchControlSchemes) to `true`.
 
 When a switch occurs, `PlayerInput`:
 
  1. Unpairs the player's current Devices.
- 1. Pairs the Devices that match the new Control Scheme.
- 1. Applies that scheme's [binding mask](xref:UnityEngine.InputSystem.InputActionAsset.bindingMask). 
- 
- Any Device that isn't part of the new scheme remains unpaired.
+ 1. Pairs the devices that match the new control scheme. Pairing a gamepad also pairs its motion sensors, if the platform reports them. `PlayerInput` stops pairing when the paired devices satisfy the scheme, so a player never gets a second controller only because the scheme picked one of its sensors. For more information, refer to [Read the sensors of a gamepad](query-sensors.md#read-the-sensors-of-a-gamepad).
+ 1. Applies that scheme's [binding mask](xref:UnityEngine.InputSystem.InputActionAsset.bindingMask).
+
+ Any device that isn't part of the new scheme remains unpaired.
 
 > [!NOTE]
 > Unpairing a Device [cancels](binding-resolution.md#binding-resolution-while-actions-are-enabled) any in-progress action driven by that Device and resets its interaction state. For example, if the player is holding a key when the switch occurs, releasing it afterward doesn't invoke the action's release or performed callbacks.

@@ -53,7 +53,7 @@ The following table describes the properties:
 | [`deviceId`](xref:UnityEngine.InputSystem.InputDevice.deviceId) | The unique ID of the device. The Input System doesn't reuse IDs in a session. For more information, refer to [Device IDs](device-ids.md). |
 | [`description`](xref:UnityEngine.InputSystem.InputDevice.description) | The information that the device reported when the Input System discovered it, such as its product name, manufacturer, and interface. For more information, refer to [Device descriptions](device-descriptions.md). |
 | [`usages`](xref:UnityEngine.InputSystem.InputControl.usages) | The usages assigned to the device, such as `LeftHand`. For more information, refer to [Device usages](device-usages.md). |
-| [`native`](xref:UnityEngine.InputSystem.InputDevice.native) | Whether the device comes from the native backend (`true`) or was created in code (`false`). For more information, refer to [Native devices](native-devices.md). |
+| [`native`](xref:UnityEngine.InputSystem.InputDevice.native) | Whether the device comes from the native back end (`true`) or was created in code (`false`). For more information, refer to [Native devices](native-devices.md). |
 | [`enabled`](xref:UnityEngine.InputSystem.InputDevice.enabled) | Whether the device is enabled and receives input. For more information, refer to [Enable and disable devices](enable-disable-devices.md). |
 | [`lastUpdateTime`](xref:UnityEngine.InputSystem.InputDevice.lastUpdateTime) | The timestamp of the last state event that updated the device. The timeline resets to 0 when you enter Play mode. |
 

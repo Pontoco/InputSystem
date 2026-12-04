@@ -14,7 +14,7 @@ Register your interaction with the Input System in your initialization code:
 
 [!code-cs[registerinteraction](../DocCodeSamples.Tests/IntroductionInteractions.cs#registerinteraction)]
 
-Your new Interaction is now available in the [Input Action Asset Editor window](xref:input-system-action-assets).
+Your new Interaction is now available in the [Input Actions Editor window](xref:input-system-actions-editor-window).
 
 You can also add it in code using this call:
 

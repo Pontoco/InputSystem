@@ -1,19 +1,46 @@
 namespace DocCodeSamples.Tests
 {
+    #region startRebind
+    using UnityEngine;
     using UnityEngine.InputSystem;
 
-    internal class InteractiveRebinding
+    public class InteractiveRebinding : MonoBehaviour
     {
-        #region remapButtonClicked
-        void RemapButtonClicked(InputAction actionToRebind)
+        public InputActionReference actionReference;
+        public int bindingIndex;
+
+        InputActionRebindingExtensions.RebindingOperation m_RebindOperation;
+
+        // Assign this method to the On Click event of a UI button.
+        public void StartRebind()
         {
-            var rebindOperation = actionToRebind
-                .PerformInteractiveRebinding()
-                // Dispose of the operation when it finishes, so that it doesn't leak memory.
-                .OnComplete(operation => operation.Dispose())
-                .OnCancel(operation => operation.Dispose())
+            // Cancel any rebind that's still waiting for input.
+            m_RebindOperation?.Cancel();
+
+            // The rebinding operation can't start while the action is enabled.
+            actionReference.action.Disable();
+
+            m_RebindOperation = actionReference.action
+                .PerformInteractiveRebinding(bindingIndex)
+                .OnComplete(operation => FinishRebind())
+                .OnCancel(operation => FinishRebind())
                 .Start();
         }
-        #endregion
+
+        void OnDisable()
+        {
+            // If the UI closes while the rebind waits for input, cancel the rebind,
+            // so that later input doesn't rebind the action.
+            m_RebindOperation?.Cancel();
+        }
+
+        void FinishRebind()
+        {
+            // Dispose of the operation, so that it doesn't leak memory, and enable the action again.
+            m_RebindOperation.Dispose();
+            m_RebindOperation = null;
+            actionReference.action.Enable();
+        }
     }
+    #endregion
 }

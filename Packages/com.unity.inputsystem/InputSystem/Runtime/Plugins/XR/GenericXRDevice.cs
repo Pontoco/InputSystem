@@ -6,24 +6,23 @@ using UnityEngine.XR;
 namespace UnityEngine.InputSystem.XR
 {
     /// <summary>
-    /// The base type of all XR head mounted displays.  This can help organize shared behaviour across all HMDs.
+    /// The base type for all XR head-mounted displays (HMDs).
     /// </summary>
     ///
     /// <remarks>
+    /// To give head tracking an extra update before rendering, first enable `beforeRender` updates in your device layout, as shown in the example.
     ///
-    /// To give your head tracking an extra update before rendering:
-    /// First, enable before render updates on your Device.
-    ///
-    ///     // JSON
-    ///     {
-    ///         "name" : "MyHMD",
-    ///         "extend" : "HMD",
-    ///         "beforeRender" : "Update"
-    ///     }
-    ///
-    /// Then, make sure you put extra `StateEvents` for your HMD on the queue right in time before rendering. Also, if your HMD is a combination of non-tracking and tracking controls, you can update just the tracking by sending a delta event instead of a full state event.
-    ///
+    /// Then queue extra `StateEvent` instances for your HMD just before rendering. If your HMD combines non-tracking and tracking controls, you can update only the tracking controls by sending a delta event instead of a full state event.
     /// </remarks>
+    /// <example>
+    /// <code>
+    /// {
+    ///     "name" : "MyHMD",
+    ///     "extend" : "HMD",
+    ///     "beforeRender" : "Update"
+    /// }
+    /// </code>
+    /// </example>
     [InputControlLayout(isGenericTypeOfDevice = true, displayName = "XR HMD", canRunInBackground = true)]
     public class XRHMD : TrackedDevice
     {
@@ -86,24 +85,28 @@ namespace UnityEngine.InputSystem.XR
     public class XRController : TrackedDevice
     {
         /// <summary>
-        /// A quick accessor for the currently active left handed device.
+        /// The active left-hand `XRController`, or `null` if none is connected.
         /// </summary>
         /// <remarks>
-        /// If there is no left hand connected, this will be null.
-        /// This also matches any currently tracked device that contains the 'LeftHand' device usage.
-        /// To set up an Action to specifically target
-        /// the left-hand XR controller:
-        /// var action = new InputAction(binding: "/&lt;XRController&gt;{leftHand}/position");
-        /// To make the left-hand XR controller behave like the right-hand one
-        /// var controller = XRController.leftHand;
-        /// InputSystem.SetUsage(controller, CommonUsages.RightHand);
+        /// This property matches any tracked device that has the `LeftHand` device usage.
         /// </remarks>
+        /// <example>
+        /// <para>To set up an action that targets the left-hand XR controller, use a binding path with the `{leftHand}` usage:</para>
+        /// <code>
+        /// var action = new InputAction(binding: "&lt;XRController&gt;{leftHand}/position");
+        /// </code>
+        /// <para>To make the left-hand XR controller behave like the right-hand one, change its usage:</para>
+        /// <code>
+        /// var controller = XRController.leftHand;
+        /// InputSystem.SetDeviceUsage(controller, CommonUsages.RightHand);
+        /// </code>
+        /// </example>
         public static XRController leftHand => InputSystem.GetDevice<XRController>(CommonUsages.LeftHand);
 
         /// <summary>
-        /// A quick accessor for the currently active right handed device.  This is also tracked via usages on the device.
+        /// The active right-hand `XRController`, or `null` if none is connected.
         /// </summary>
-        /// <remarks>If there is no left hand connected, this will be null. This also matches any currently tracked device that contains the 'RightHand' device usage.</remarks>
+        /// <remarks>This property matches any tracked device that has the `RightHand` device usage.</remarks>
         public static XRController rightHand => InputSystem.GetDevice<XRController>(CommonUsages.RightHand);
 
         /// <summary>

@@ -40,4 +40,4 @@ The `primaryTouch` control usually represents the first finger that touches the 
 
 ## Testing touch devices
 
-To test your app on iOS or Android in the unity Editor with touch input from your mobile device, use the [Unity Remote](use-mobile-device-input-editor-unity-remote.md).
+To test your app on iOS or Android in the Unity Editor with touch input from your mobile device, use the [Unity Remote](use-mobile-device-input-editor-unity-remote.md).

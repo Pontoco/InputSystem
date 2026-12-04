@@ -28,6 +28,8 @@ namespace UnityEngine.InputSystem
         [NonSerialized] public ISavedState inputActionState;
         [NonSerialized] public ISavedState touchState;
         [NonSerialized] public ISavedState inputUserState;
+        [NonSerialized] public InputActionState projectWideActionsState;
+        [NonSerialized] public InputAction[] enabledProjectWideActions;
     }
 #endif // UNITY_EDITOR || UNITY_INCLUDE_TESTS
 }

@@ -15,7 +15,7 @@ Use actions, action assets, and the Input Actions Editor to define what input me
 | **[Create action maps](create-edit-delete-action-maps.md)** | Group actions for different input scenarios such as gameplay and UI. |
 | **[Create, edit, and delete actions](create-edit-delete-actions.md)** | Create and manage actions in the Input Actions Editor. |
 | **[Configure actions](configure-actions.md)** | Set up action types, bindings, controls, schemes, interactions, and processors. |
-| **[Input Actions Editor references](actions-editor.md)** | Reference for the Actions Editor window and property panels. |
+| **[Input Actions Editor references](actions-editor.md)** | Reference for the Input Actions Editor window and property panels. |
 | **[Input configuration in code](configure-input-from-code.md)** | Create, load, and configure actions and bindings in scripts instead of in the Input Actions Editor. |
 
 ## Additional resources

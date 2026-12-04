@@ -6,7 +6,7 @@ uid: input-system-simulate-input
 
 Compare the ways to send input to a device without its hardware, for example to test your input code, drive a virtual device, or replay input that you recorded.
 
-The Input System has several ways to simulate input. Some work only in the Editor or in tests, and others also work in builds.
+The Input System has several ways to simulate input. Some work only in the Unity Editor or in tests, and others also work in builds.
 
 ## Simulation methods by goal
 

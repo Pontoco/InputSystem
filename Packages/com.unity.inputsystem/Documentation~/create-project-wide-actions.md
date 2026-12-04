@@ -14,7 +14,7 @@ If you don't yet have an action assets assigned as project wide in your project,
 The Input System Package Project Settings with no project-wide actions assigned displays a button to create and assign a default project-wide action asset
 
 > [!NOTE]
-> If you already have an action assets assigned, this button is not displayed, and instead the Actions Editor is displayed, allowing you to edit the currently assigned project wide actions.
+> If you already have an action asset assigned, this button is not displayed, and instead the Input Actions Editor is displayed, allowing you to edit the currently assigned project-wide actions.
 
 Select **Create and assign a default project-wide Action Asset**.
 
@@ -30,4 +30,4 @@ When you create an action asset this way, the new asset contains a set of defaul
 ![The Input System Package Project Settings after creating and assigning the default actions](./Images/ProjectSettingsInputActionsSimpleShot.png)
 The Input System Package Project Settings after creating and assigning the default actions
 
-After you have created and assigned project-wide actions, the Input System Package page in Project Settings displays the **Actions Editor** interface. Read more about how to use the [Actions Editor](actions-editor.md) to configure your actions.
+After you have created and assigned project-wide actions, the Input System Package page in Project Settings displays the **Input Actions Editor** interface. Read more about how to use the [Input Actions Editor](input-actions-editor-window-reference.md) to configure your actions.

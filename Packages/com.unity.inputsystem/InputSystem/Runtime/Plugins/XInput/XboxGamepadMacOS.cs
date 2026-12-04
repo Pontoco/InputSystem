@@ -145,11 +145,12 @@ namespace UnityEngine.InputSystem.XInput.LowLevel
         [FieldOffset(4)]
         public ushort buttons;
 
-        [InputControl(name = "leftTrigger", format = "BYTE")]
-        [FieldOffset(6)] public byte leftTrigger;
+        // Triggers are 10-bit (0-1023), and normalizeMax is 1023/65535
+        [InputControl(name = "leftTrigger", format = "USHT", parameters = "normalize,normalizeMin=0,normalizeMax=0.01560998")]
+        [FieldOffset(6)] public ushort leftTrigger;
 
-        [InputControl(name = "rightTrigger", format = "BYTE")]
-        [FieldOffset(8)] public byte rightTrigger;
+        [InputControl(name = "rightTrigger", format = "USHT", parameters = "normalize,normalizeMin=0,normalizeMax=0.01560998")]
+        [FieldOffset(8)] public ushort rightTrigger;
 
         [InputControl(name = "leftStick", layout = "Stick", format = "VC2S")]
         [InputControl(name = "leftStick/x", offset = 0, format = "SHRT", parameters = "")]

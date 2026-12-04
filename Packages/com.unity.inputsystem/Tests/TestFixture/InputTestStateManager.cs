@@ -44,6 +44,8 @@ namespace UnityEngine.InputSystem
             ////TODO: preserve InputUser state
             ////TODO: preserve EnhancedTouchSupport state
 
+            var projectWideActions = InputSystem.actions;
+
             m_SavedStateStack.Push(new InputSystemState
             {
                 manager = InputSystem.manager,
@@ -57,7 +59,9 @@ namespace UnityEngine.InputSystem
 #endif
                 inputActionState = InputActionState.SaveAndResetState(),
                 touchState = EnhancedTouch.Touch.SaveAndResetState(),
-                inputUserState = InputUser.SaveAndResetState()
+                inputUserState = InputUser.SaveAndResetState(),
+                projectWideActionsState = projectWideActions?.m_SharedStateForAllMaps,
+                enabledProjectWideActions = FindEnabledActions(projectWideActions)
             });
 
             Reset(enableRemoting, runtime ?? InputRuntime.s_Instance); // Keep current runtime.
@@ -152,6 +156,43 @@ namespace UnityEngine.InputSystem
                 device.NotifyAdded();
                 device.MakeCurrent();
             }
+
+            RestoreProjectWideActions(state);
+        }
+
+        // Reset() disables project-wide actions, unlinks them from their state and clears them on the saved manager
+        private static void RestoreProjectWideActions(InputSystemState state)
+        {
+            state.projectWideActionsState?.Dispose();
+
+            var actions = state.managerState.actions;
+            InputSystem.manager.actions = actions;
+            if (actions == null || state.enabledProjectWideActions == null)
+                return;
+
+            // onActionsChange listeners such as InputSystemProvider may have enabled extra actions
+            foreach (var action in actions)
+            {
+                if (Array.IndexOf(state.enabledProjectWideActions, action) >= 0)
+                    action.Enable();
+                else
+                    action.Disable();
+            }
+        }
+
+        private static InputAction[] FindEnabledActions(InputActionAsset asset)
+        {
+            if (asset == null)
+                return null;
+
+            var enabledActions = new List<InputAction>();
+            foreach (var action in asset)
+            {
+                if (action.enabled)
+                    enabledActions.Add(action);
+            }
+
+            return enabledActions.ToArray();
         }
 
         private Stack<InputSystemState> m_SavedStateStack = new Stack<InputSystemState>();

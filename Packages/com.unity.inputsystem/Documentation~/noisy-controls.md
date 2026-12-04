@@ -10,7 +10,7 @@ The Input System marks some built-in control types as **noisy**. To check if a c
 
 For a control marked as noisy:
 
-- The control isn't considered for [interactive rebinding](interactive-rebinding.md). [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) ignores the control by default. To bypass the default, use [`WithoutIgnoringNoisyControls`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation).
+- The control isn't considered for [interactive rebinding](rebind-action-runtime.md). [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) ignores the control by default. To bypass the default, use [`WithoutIgnoringNoisyControls`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation).
 
 - The Input System performs additional event filtering to filter out noise. If a non-noise value causes the control to state change, the Input System calls [`InputDevice.MakeCurrent`](xref:UnityEngine.InputSystem.InputDevice). If an input event for a device doesn't change the state for a control that isn't marked as noisy, the Input System doesn't set the device to current. This avoids, for example, a plugged in game controller that sets itself as [`Gamepad.current`](xref:UnityEngine.InputSystem.Gamepad) because its sensors constantly input data.
 

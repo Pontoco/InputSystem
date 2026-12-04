@@ -17,6 +17,7 @@ namespace UnityEngine.InputSystem
         // Indices correspond with those in InputManager's device array.
         internal StateChangeMonitorsForDevice[] m_MonitorsPerDevice;
         private InlinedArray<StateChangeMonitorTimeout> m_Timeouts;
+        private int m_FiringNotificationsDepth;
 
         public InputManagerStateMonitors(Func<int> getDeviceCount, Func<bool> isProcessingEvents, IInputRuntime runtime)
         {
@@ -30,6 +31,10 @@ namespace UnityEngine.InputSystem
         /// when <see cref="InputManager.InstallRuntime"/> is called again with the same runtime (same object identity).
         /// </summary>
         internal IInputRuntime CapturedRuntime => m_Runtime;
+
+        // Removing or compacting entries shifts listeners under the signal bits, so it has to wait
+        // while events are processed or notifications are fired.
+        private bool mustDeferArrayChanges => m_IsProcessingEvents() || m_FiringNotificationsDepth > 0;
 
         ////TODO: support combining monitors for bitfields
         public void AddStateChangeMonitor(InputControl control, IInputStateChangeMonitor monitor, long monitorIndex, uint groupIndex)
@@ -47,7 +52,7 @@ namespace UnityEngine.InputSystem
             else if (m_MonitorsPerDevice.Length <= deviceIndex)
                 Array.Resize(ref m_MonitorsPerDevice, devicesCount);
 
-            if (!m_IsProcessingEvents() && m_MonitorsPerDevice[deviceIndex].needToCompactArrays)
+            if (!mustDeferArrayChanges && m_MonitorsPerDevice[deviceIndex].needToCompactArrays)
                 m_MonitorsPerDevice[deviceIndex].CompactArrays();
 
             m_MonitorsPerDevice[deviceIndex].Add(control, monitor, monitorIndex, groupIndex);
@@ -67,7 +72,7 @@ namespace UnityEngine.InputSystem
             if (deviceIndex >= m_MonitorsPerDevice.Length)
                 return;
 
-            m_MonitorsPerDevice[deviceIndex].Remove(monitor, monitorIndex, m_IsProcessingEvents());
+            m_MonitorsPerDevice[deviceIndex].Remove(monitor, monitorIndex, mustDeferArrayChanges);
 
             for (var i = 0; i < m_Timeouts.length; ++i)
                 if (m_Timeouts[i].monitor == monitor && m_Timeouts[i].monitorIndex == monitorIndex)
@@ -229,6 +234,19 @@ namespace UnityEngine.InputSystem
 
         internal unsafe void FireStateChangeNotifications(int deviceIndex, double internalTime, InputEvent* eventPtr)
         {
+            ++m_FiringNotificationsDepth;
+            try
+            {
+                FireStateChangeNotificationsForDevice(deviceIndex, internalTime, eventPtr);
+            }
+            finally
+            {
+                --m_FiringNotificationsDepth;
+            }
+        }
+
+        private unsafe void FireStateChangeNotificationsForDevice(int deviceIndex, double internalTime, InputEvent* eventPtr)
+        {
             if (m_MonitorsPerDevice == null)
             {
                 Debug.Assert(false, "State change monitors array is null - has AddStateChangeMonitor been called?");
@@ -262,6 +280,14 @@ namespace UnityEngine.InputSystem
                     continue;
 
                 var listener = listeners[i];
+
+                // Monitor was removed (deferred removal leaves a default entry) but its bit is still set.
+                if (listener.monitor == null)
+                {
+                    signals.ClearBit(i);
+                    continue;
+                }
+
                 try
                 {
                     listener.monitor.NotifyControlStateChanged(listener.control, time, eventPtr, listener.monitorIndex);
@@ -275,7 +301,7 @@ namespace UnityEngine.InputSystem
 
                 if (!previouslyHandled && eventPtr->handled)
                 {
-                    var groupIndex = listeners[i].groupIndex;
+                    var groupIndex = listener.groupIndex;
                     if (InputSystem.settings.IsShortcutResolutionUsingActionPriority)
                     {
                         var handlerPriority = InputActionStateMonitorIndex.FromPacked(listener.monitorIndex).Priority;

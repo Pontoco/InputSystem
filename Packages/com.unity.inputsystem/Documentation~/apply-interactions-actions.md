@@ -10,9 +10,9 @@ To apply Interactions to individual bindings, refer to [Apply Interactions to bi
 
 If you apply Interactions to both an Action and its bindings, then the effect is the same as if the Action's Interactions are on the list of Interactions on each of the bindings. This means that the Input System applies the binding's Interactions first, and then the Action's Interactions.
 
-## Apply interactions to actions in the Editor
+## Apply interactions to actions in the Unity Editor
 
-To apply interactions in the Input Action Editor:
+To apply interactions in the Input Actions Editor:
 
 1. Select an Action to edit, so that the right pane of the window displays the properties for that Action.
 1. Select the plus icon on the __Interactions__ foldout to open a list of all available Interactions types.

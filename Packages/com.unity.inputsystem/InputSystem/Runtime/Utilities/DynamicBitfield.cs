@@ -24,6 +24,10 @@ namespace UnityEngine.InputSystem
             if (array.length < ulongCount)
                 array.SetLength(ulongCount);
 
+            // Clear dropped bits so they don't come back as set when the length grows again.
+            for (var i = newLength; i < length; ++i)
+                array[i / 64] &= ~(1UL << (i % 64));
+
             length = newLength;
         }
 

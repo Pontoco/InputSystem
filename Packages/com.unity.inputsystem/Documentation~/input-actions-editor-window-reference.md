@@ -6,7 +6,7 @@ uid: input-system-actions-editor-window
 
 The **Input Actions Editor** is an Editor window that displays action maps, actions, bindings, and their properties.
 
-![The Input Actions editor, displaying the default actions](./Images/ActionsEditorCallout.png)<br/>*The Input Actions editor, displaying the default actions*
+![The Input Actions Editor, displaying the default actions](./Images/ActionsEditorCallout.png)<br/>*The Input Actions Editor, displaying the default actions*
 
 The Input Actions Editor is divided into three panels:
 

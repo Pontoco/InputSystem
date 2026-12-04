@@ -28,5 +28,5 @@ You can query the current amount of actuation using [`EvaluateMagnitude`](xref:U
 
 These two mechanisms use control actuation:
 
-- [Interactive rebinding](interactive-rebinding.md) (`InputActionRebindingExceptions.RebindOperation`) uses it to select between multiple suitable controls to find the one that is actuated the most.
+- [Runtime rebinding](rebind-action-runtime.md) (`InputActionRebindingExtensions.RebindingOperation`) uses it to select between multiple suitable controls to find the one that is actuated the most.
 - [Conflict resolution](binding-conflicts.md) between multiple controls that are bound to the same action uses it to decide which control gets to drive the action.

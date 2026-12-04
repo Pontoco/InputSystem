@@ -6,9 +6,9 @@ uid: input-system-interactions-intro
 
 An Interaction represents a specific pattern of [control actuation](control-actuation.md) that determines how an action is started, performed, or canceled.
 
-An action with no explicit interaction applied behaves according the [default interaction](default-interactions.md) for its [action type](about-action-control-types.md). For example, a button action's default interaction is to immediately perform the action when the button is pressed.
+An action with no explicit interaction applied behaves according to the [default interaction](default-interactions.md) for its [action type](about-action-control-types.md). For example, a button action's default interaction is to immediately perform the action when the button is pressed.
 
-When you apply an interaction to an action, it overrides the default interaction behavior and changes how the action is performed. This allows you, for example, to implement a [hold](built-in-interactions.md#hold) interaction that requires a control to be held for a minimum amount of time, or a [multi-tap](built-in-interactions.md#multitap) interaction that requires the control to be quickly tapped multiple times to perform the action.
+When you apply an interaction to an action, it overrides the default interaction behavior and changes how the action is performed. This allows you, for example, to implement a [hold](built-in-interactions.md#hold) interaction that requires a control to be held for a minimum amount of time, or a [multi-tap](built-in-interactions.md#multi-tap) interaction that requires the control to be quickly tapped multiple times to perform the action.
 
 Interactions trigger responses on actions. You can place them on individual bindings, or on actions, in which case they apply to every binding on the action. At runtime, when a particular interaction completes, this triggers the action.
 
@@ -18,19 +18,19 @@ Interactions trigger responses on actions. You can place them on individual bind
 
 An Interaction has a set of distinct phases it can go through in response to receiving input.
 
-|Phase|Description|
-|-----|-----------|
-|`Waiting`|The Interaction is waiting for input.|
-|`Started`|The Interaction has started (that is, it received some of its expected input), but is not complete yet.|
-|`Performed`|The Interaction is complete.|
-|`Canceled`|The Interaction was interrupted and aborted. For example, the user pressed and then released a button before the minimum time required for a Hold Interaction to complete.|
+| **Phase** | **Description** |
+| --- | --- |
+| `Waiting` | The Interaction is waiting for input. |
+| `Started` | The Interaction has started (that is, it received some of its expected input), but is not complete yet. |
+| `Performed` | The Interaction is complete. |
+| `Canceled` | The Interaction was interrupted and aborted. For example, the user pressed and then released a button before the minimum time required for a Hold Interaction to complete. |
 
 Not every Interaction triggers every phase, and the pattern in which specific Interactions trigger phases depends on the Interaction type.
 
 While `Performed` is typically the phase that triggers the actual response to an Interaction, `Started` and `Canceled` can be  useful for providing UI feedback while the Interaction is in progress. For example, when a [hold](built-in-interactions.md#hold) is `Started`, the app can display a progress bar that fills up until the hold time has been reached. If, however, the hold is `Canceled` before it completes, the app can reset the progress bar to the beginning.
 
 
-The following example demonstrates this using a [Slow Tap interaction](./built-in-interactions.md#slowtap) on a `Jump` action so that the user can tap to jump immediately, or hold down the jump button to charge up a higher powered jump, displaying a UI to show the amount charged:
+The following example demonstrates this using a [slow tap interaction](./built-in-interactions.md#slow-tap) on a `Jump` action so that the user can tap to jump immediately, or hold down the jump button to charge up a higher powered jump, displaying a UI to show the amount charged:
 
 [!code-cs[intro-interactions](../DocCodeSamples.Tests/IntroductionInteractions.cs#interactions)]
 
@@ -40,11 +40,11 @@ If you have multiple Controls bound to a binding or an Action which has an Inter
 
 ## Multiple Interactions on a binding
 
-If multiple Interactions are present on a single binding or Action, then the Input System checks the Interactions in the order they are present on the binding. The code example above illustrates this example. The binding on the `fireAction` Action has two Interactions: `WithInteractions("tap;slowTap")`. The [tap](built-in-interactions.md#tap) Interaction gets a first chance at interpreting the input from the Action. If the button is pressed, the Action calls the `Started` callback on the tap Interaction. If the user keeps holding the button, the tap Interaction times out, and the Action calls the [`Canceled`](xref:UnityEngine.InputSystem.InputAction) callback for the tap Interaction and starts processing the [slow tap](built-in-interactions.md#slowtap) Interaction (which now receives a `Started` callback).
+If multiple Interactions are present on a single binding or Action, then the Input System checks the Interactions in the order they are present on the binding. The code example above illustrates this example. The binding on the `fireAction` Action has two Interactions: `WithInteractions("tap;slowTap")`. The [tap](built-in-interactions.md#tap) Interaction gets a first chance at interpreting the input from the Action. If the button is pressed, the Action calls the `Started` callback on the tap Interaction. If the user keeps holding the button, the tap Interaction times out, and the Action calls the [`Canceled`](xref:UnityEngine.InputSystem.InputAction) callback for the tap Interaction and starts processing the [slow tap](built-in-interactions.md#slow-tap) Interaction (which now receives a `Started` callback).
 
 At any one time, only one Interaction can be "driving" the action (that is, it gets to determine the action's current [`phase`](xref:UnityEngine.InputSystem.InputAction)). If an Interaction higher up in the stack cancels, Interactions lower down in the stack can take over.
 
-Note that the order of interactions can affect which interaction is passed to your callback function. For example, an action with [Tap](built-in-interactions.md#tap), [MultiTap](built-in-interactions.md#multitap) and [Hold](built-in-interactions.md#hold) interactions will have different behaviour when the interactions are in a different order, such as [Hold](built-in-interactions.md#hold), [MultiTap](built-in-interactions.md#multitap) and [Tap](built-in-interactions.md#tap). If you get unexpected behaviour, you may need to experiment with a different ordering.
+Note that the order of interactions can affect which interaction is passed to your callback method. For example, an action with [tap](built-in-interactions.md#tap), [multi-tap](built-in-interactions.md#multi-tap) and [hold](built-in-interactions.md#hold) interactions behaves differently when the interactions are in a different order, such as [hold](built-in-interactions.md#hold), [multi-tap](built-in-interactions.md#multi-tap) and [tap](built-in-interactions.md#tap). If you get unexpected behavior, you might need to experiment with a different ordering.
 
 ## Timeouts
 

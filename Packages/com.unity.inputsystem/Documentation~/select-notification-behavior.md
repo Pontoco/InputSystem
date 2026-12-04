@@ -19,8 +19,8 @@ In addition to per-action notifications, `PlayerInput` sends the following gener
 
 | Notification | Description |
 | -- | -- |
-| [`DeviceLostMessage`](xref:UnityEngine.InputSystem.PlayerInput.DeviceLostMessage) | The player has lost one of the Devices assigned to it. This can happen, for example, if a wireless device runs out of battery. |
-| [`DeviceRegainedMessage`](xref:UnityEngine.InputSystem.PlayerInput.DeviceRegainedMessage) | Notification that triggers when the player recovers from Device loss and is good to go again. |
+| [`DeviceLostMessage`](xref:UnityEngine.InputSystem.PlayerInput.DeviceLostMessage) | The player has lost one of the devices assigned to it. This can happen, for example, if a wireless device runs out of battery. A gamepad and its motion sensors count as one controller, so the player gets one notification for the gamepad and none for its sensors. |
+| [`DeviceRegainedMessage`](xref:UnityEngine.InputSystem.PlayerInput.DeviceRegainedMessage) | Notification that triggers when the player recovers from device loss and is good to go again. The player gets one notification for the gamepad and none for its motion sensors. |
 | [`ControlsChangedMessage`](xref:UnityEngine.InputSystem.PlayerInput.ControlsChangedMessage) | The controls bound to the player's actions have changed. This can happen when the player's control scheme or paired devices change, or after rebinding or a change to the keyboard layout. Use this event to refresh binding labels. |
 
 ## Respond to C# events

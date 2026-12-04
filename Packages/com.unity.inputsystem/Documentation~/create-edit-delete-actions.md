@@ -3,15 +3,15 @@ uid: input-system-edit-actions
 ---
 # Create, edit and delete actions
 
-The simplest way to create, edit, or delete actions is to use the [Input Actions editor](actions-editor.md) in the Project Settings window. This is the primary recommended workflow and suitable for most scenarios.
+The simplest way to create, edit, or delete actions is to use the [Input Actions Editor](input-actions-editor-window-reference.md) in the Project Settings window. This is the primary recommended workflow and suitable for most scenarios.
 
 However, there are many other ways to work with actions which might suit less common scenarios. For example, by [loading actions from JSON data](configure-input-from-json.md), or [creating actions entirely in code](configure-input-from-code.md).
 
-## Create Actions using the Action editor
+## Create actions using the Input Actions Editor
 
-For information on how to create and edit Input Actions in the editor, see the [Input Actions editor](actions-editor.md). This is the recommended workflow if you want to organize all your input actions and bindings in one place, which applies across the whole of your project. This often the case for most types of game or app.
+For information on how to create and edit input actions, refer to [Input Actions Editor window reference](input-actions-editor-window-reference.md). This is the recommended workflow if you want to organize all your input actions and bindings in one place, which applies across the whole of your project. This is often the case for most types of game or app.
 
-![Action Editor Window](Images/ProjectSettingsInputActionsSimpleShot.png)
+![Input Actions Editor window](Images/ProjectSettingsInputActionsSimpleShot.png)
 *The Input Actions Editor in the Project Settings window*
 
 
@@ -30,7 +30,7 @@ You can also delete all action maps, or reset all the actions back to the defaul
 ![The Input Actions **more** menu as displayed in the Project Settings window](Images/InputActionsSettingsMoreMenu.png)
 
 > [!NOTE]
-> This **more** (⋮) menu is only available when the Actions Editor is viewed within the Project Settings window. It isn't available when the Actions Editor is open in a separate window.
+> This **more** (⋮) menu is only available when the Input Actions Editor is viewed within the Project Settings window. It isn't available when the Input Actions Editor is open in a separate window.
 
 
 ## Other ways to create Actions

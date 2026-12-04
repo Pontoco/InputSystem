@@ -2,68 +2,73 @@
 uid: input-system-display-bindings
 ---
 
-# Display bindings
+# Display bindings to users
 
-It can be useful for the user to know what an Action is currently bound to (taking any potentially active rebindings into account) while rebinding UIs, and for on-screen hints while the app is running. You can use [`InputBinding.effectivePath`](xref:UnityEngine.InputSystem.InputBinding) to get the currently active path for a binding (which returns [`overridePath`](xref:UnityEngine.InputSystem.InputBinding) if set, or otherwise returns [`path`](xref:UnityEngine.InputSystem.InputBinding)).
+Show users the control that an action is bound to, as text or as an icon, so that they always see their current controls.
 
-The easiest way to retrieve a display string for an action is to call [`InputActionRebindingExtensions.GetBindingDisplayString`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions) which is an extension method for [`InputAction`](xref:UnityEngine.InputSystem.InputAction).
+Display bindings to users in rebinding menus and in on-screen hints, such as a prompt to press a button, while the application is running. Binding display strings and icons reflect any active rebinds, so they always match the controls that the user has set.
 
-```CSharp
-    // Get a binding string for the action as a whole. This takes into account which
-    // bindings are currently active and the actual controls bound to the action.
-    m_RebindButton.GetComponentInChildren<Text>().text = action.GetBindingDisplayString();
+> [!NOTE]
+> To download a sample project that displays bindings as text and as gamepad icons in a rebinding menu, open the **Package Manager** window, select the Input System package, and import the **Rebinding UI** sample.
 
-    // Get a binding string for a specific binding on an action by index.
-    m_RebindButton.GetComponentInChildren<Text>().text = action.GetBindingDisplayString(1);
+## Display a binding to users as text
 
-    // Look up binding indices with GetBindingIndex.
-    var bindingIndex = action.GetBindingIndex(InputBinding.MaskByGroup("Gamepad"));
-    m_RebindButton.GetComponentInChildren<Text>().text =
-        action.GetBindingDisplayString(bindingIndex);
-```
+To get a display string for an action, use [`InputActionRebindingExtensions.GetBindingDisplayString`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions), which is an extension method for [`InputAction`](xref:UnityEngine.InputSystem.InputAction).
 
-You can also use this method to replace the text string with images.
+To display a binding as text:
 
-```CSharp
-    // Call GetBindingDisplayString() such that it also returns information about the
-    // name of the device layout and path of the control on the device. This information
-    // is useful for reliably associating imagery with individual controls.
-    // NOTE: The first argument is the index of the binding within InputAction.bindings.
-    var bindingString = action.GetBindingDisplayString(0, out deviceLayout, out controlPath);
+1. Call `GetBindingDisplayString` on the action in one of the following ways:
 
-    // If it's a gamepad, look up an icon for the control.
-    Sprite icon = null;
-    if (!string.IsNullOrEmpty(deviceLayout)
-        && !string.IsNullOrEmpty(controlPath)
-        && InputSystem.IsFirstLayoutBasedOnSecond(deviceLayout, "Gamepad"))
-    {
-        switch (controlPath)
-        {
-            case "buttonSouth": icon = aButtonIcon; break;
-            case "dpad/up": icon = dpadUpIcon; break;
-            //...
-        }
-    }
+    - To display all the active bindings of the action, call it with no arguments.
+    - To display one binding, pass the index of the binding in `InputAction.bindings`.
+    - To display the binding for a control scheme or other binding group, use `GetBindingIndex` with a binding mask, such as `InputBinding.MaskByGroup("Gamepad")`, to find the index of the binding, then pass the index.
+1. Assign the returned string to a text element in your UI.
 
-    // If you have an icon, display it instead of the text.
-    var text = m_RebindButton.GetComponentInChildren<Text>();
-    var image = m_RebindButton.GetComponentInChildren<Image>();
-    if (icon != null)
-    {
-        // Display icon.
-        text.gameObject.SetActive(false);
-        image.gameObject.SetActive(true);
-        image.sprite = icon;
-    }
-    else
-    {
-        // Display text.
-        text.gameObject.SetActive(true);
-        image.gameObject.SetActive(false);
-        text.text = bindingString;
-    }
-```
+The following example shows each of these ways. Add the code to any script that has references to the action and to the UI element that displays it. In the example, `action` is the `InputAction` to display, and `rebindButton` is a UI button in your scene that has a `Text` child:
 
-Additionally, each binding has a [`ToDisplayString`](xref:UnityEngine.InputSystem.InputBinding) method, which you can use to turn individual bindings into display strings. There is also a generic formatting method for Control paths, [`InputControlPath.ToHumanReadableString`](xref:UnityEngine.InputSystem.InputControlPath), which you can use with arbitrary Control path strings.
+[!code-cs[displayAsText](../DocCodeSamples.Tests/DisplayBindings.cs#displayAsText)]
 
-Note that the Controls a binding resolves to can change at any time, and the display strings for controls might change dynamically. For example, if the user switches the currently active keyboard layout, the display string for each individual key on the [`Keyboard`](xref:UnityEngine.InputSystem.Keyboard) might change.
+The text element displays the controls that the action is bound to. For example, for an action that's bound to the gamepad A button and the left mouse button, the display string for the whole action is `A | LMB`.
+
+## Display a binding to users as an icon
+
+To display a binding as an icon:
+
+1. Call `GetBindingDisplayString(bindingIndex, out deviceLayoutName, out controlPath)`. In addition to the display string, this overload returns the name of the device layout and the path of the control on the device, such as `Gamepad` and `buttonSouth`.
+1. Choose an icon for the control. Use [`InputSystem.IsFirstLayoutBasedOnSecond`](xref:UnityEngine.InputSystem.InputSystem) to check which type of device the layout belongs to, such as `Gamepad` or `DualShockGamepad`. Then compare the control path with the paths of the controls that you have icons for, such as `buttonSouth` or `dpad/up`.
+1. If you have an icon for the control, display the icon. Otherwise, display the string.
+
+In the following example, `aButtonIcon` and `dpadUpIcon` are `Sprite` assets that you provide, `label` is the `Text` element that displays the binding string, and `iconImage` is a separate `Image` element that displays the icon, such as a child of your rebind button. Don't use the button's own `Image` component for `iconImage`, because the example deactivates the icon element when it displays text. As in the previous example, add the code to any script that has references to these objects:
+
+[!code-cs[displayAsIcon](../DocCodeSamples.Tests/DisplayBindings.cs#displayAsIcon)]
+
+The button displays an icon for each gamepad control that you provide an icon for, and the display string for all other controls.
+
+## Display a binding or control path without an action
+
+If you have an `InputBinding` or a control path string instead of an action, you can still get a display string:
+
+- To display an [`InputBinding`](xref:UnityEngine.InputSystem.InputBinding), use `InputBinding.ToDisplayString`. It uses the binding override if there is one. For a composite binding, it returns an empty string, so use `GetBindingDisplayString` on the action instead. To reflect the current keyboard layout, pass the control that the binding resolves to as the `control` argument.
+- To display a control path, use [`InputControlPath.ToHumanReadableString`](xref:UnityEngine.InputSystem.InputControlPath). To display the current path of a rebound binding, pass the binding's `effectivePath`, which returns `overridePath` if set, or otherwise returns `path`.
+
+## Update the display when bindings change
+
+The controls that a binding resolves to can change at any time. For example, they change when the user rebinds an action, connects a different device, or switches the keyboard layout. A keyboard layout change also changes the display string of each key on the [`Keyboard`](xref:UnityEngine.InputSystem.Keyboard).
+
+To update the display when bindings change, create a MonoBehaviour script that has references to the action and to the UI element that displays its bindings. In the script:
+
+1. In `OnEnable`, subscribe to [`InputSystem.onActionChange`](xref:UnityEngine.InputSystem.InputSystem), then display the current binding.
+1. In your `onActionChange` callback, when the change is `InputActionChange.BoundControlsChanged`, get the display string again and update your UI.
+1. In `OnDisable`, unsubscribe from `InputSystem.onActionChange`.
+
+The following example script displays the bindings of an action in a `Text` element, and updates the text whenever the controls that the action is bound to change. Unity requires the file name of a script to match its class name, so save the script as `BindingDisplayLabel.cs`. To use it, add it to any GameObject in your scene, such as the text element itself, then in the **Inspector** window, set **Action Reference** to the action to display and **Label** to the `Text` element.
+
+[!code-cs[updateDisplay](../DocCodeSamples.Tests/BindingDisplayLabel.cs#updateDisplay)]
+
+## Additional resources
+
+- [User rebinding at runtime](user-rebinding-runtime.md)
+- [Rebind an action at runtime](rebind-action-runtime.md)
+- [Look up bindings](look-up-bindings.md)
+- [Find the device a user is using](find-active-device.md)
+- [Bindings](bindings.md)

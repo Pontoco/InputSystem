@@ -50,7 +50,7 @@ When several enabled actions share the same physical control, such as a **B** ke
 
 Each action has a [`Priority`](xref:UnityEngine.InputSystem.InputAction.Priority) property, which can be from `0` to `65535`. If you set a value outside this range, the Input System clamps it. A higher value means a higher priority, and the Input System notifies higher-priority actions first.
 
-The `Priority` value applies to all bindings on that action. Serialized priority is always stored on the asset; at runtime it's used only when **Priority Consumption** is enabled. In that case, the **Priority** field is also shown in the [Input Actions Editor](xref:input-system-input-actions-editor-landing).
+The `Priority` value applies to all bindings on that action. Serialized priority is always stored on the asset; at runtime it's used only when **Priority Consumption** is enabled. In that case, the **Priority** field is also shown in the [Input Actions Editor](xref:input-system-actions-editor-window).
 
 When action priority resolution is active:
 

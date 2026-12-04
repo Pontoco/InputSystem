@@ -4,28 +4,73 @@ uid: input-system-rebind-at-runtime
 
 # Rebind an action at runtime
 
+Let users choose their own controls for an action while your application is running.
+
+Interactive rebinding lets the users of your application change which control triggers an action, for example to move the jump action to a different key. This page explains how the rebinding operation works, how to rebind one binding of an action, and how to change the operation's default settings.
+
 > [!NOTE]
-> To download a sample project which demonstrates how to set up a rebinding user interface with Input System APIs, open the Package Manager, select the Input System Package, and choose the sample project "Rebinding UI" to download.
+> To download a sample project that demonstrates how to set up a rebinding user interface with Input System APIs, open the **Package Manager** window, select the Input System package, and import the **Rebinding UI** sample.
 
-Runtime rebinding allows users of your application to set their own bindings.
+## How interactive rebinding works
 
-To allow users to choose their own bindings interactively, use the  [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) class. Call the [`PerformInteractiveRebinding()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions) method on an Action to create a rebinding operation. This operation waits for the Input System to register any input from any Device which matches the Action's expected Control type, then uses [`InputBinding.overridePath`](xref:UnityEngine.InputSystem.InputBinding) to assign the Control path for that Control to the Action's bindings. If the user actuates multiple Controls, the rebinding operation chooses the Control with the highest [magnitude](control-actuation.md).
+An interactive rebind uses an [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) instance. When the operation starts, it listens for input from all devices and accepts only controls that match the action's expected control type. If the target binding belongs to control schemes, the operation also accepts only controls on the devices that those control schemes require. If the user actuates more than one matching control, the operation chooses the control with the highest [magnitude](control-actuation.md).
+
+The operation then sets the path of that control as the [`InputBinding.overridePath`](xref:UnityEngine.InputSystem.InputBinding) of the target binding. The original path stays in `InputBinding.path`, so you can [restore the original bindings](restore-original-bindings.md) later. If you don't specify a target binding, the operation overrides every binding on the action.
+
+## Rebind one binding of an action
+
+To let the user choose a new control for one binding of an action:
+
+1. Use [`GetBindingIndex`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions) to find the index of the binding to rebind. For more information, refer to [Look up bindings](look-up-bindings.md).
+1. Use [`InputAction.Disable`](xref:UnityEngine.InputSystem.InputAction) to disable the action. If the action is enabled, `PerformInteractiveRebinding` throws an `InvalidOperationException`.
+1. Use [`PerformInteractiveRebinding`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions) to create a rebinding operation, and pass it the binding index.
+1. Optionally, change the operation's settings. For more information, refer to [Change the default settings](#change-the-default-settings).
+1. Use `OnComplete` and `OnCancel` to dispose of the operation and enable the action again when the rebind ends. Disposing of the operation frees its unmanaged memory.
+1. Use `Start` to begin listening for input.
+1. Use `Cancel` to cancel the operation if your interface closes before the rebind ends, for example in `OnDisable`. Otherwise, the operation keeps listening, and later input can rebind the action.
 
 > [!IMPORTANT]
-> You must dispose of [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) instances with `Dispose()`, so that they don't leak memory on the unmanaged memory heap.
+> You can't rebind a composite binding directly, such as a 2D vector composite for movement. If you pass the index of a composite binding, `PerformInteractiveRebinding` throws an `InvalidOperationException`. The action stays disabled, so enable it again after you handle the exception. Instead, rebind each part binding of the composite, such as its up, down, left, and right parts.
 
-[!code-cs[remapButtonClicked](../DocCodeSamples.Tests/InteractiveRebinding.cs#remapButtonClicked)]
+The following example script rebinds one binding of an action when the user selects a Unity UI button. Unity requires the file name of a script to match its class name, so save the script as `InteractiveRebinding.cs`.
 
-The [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) API is highly configurable to match your needs. For example, you can:
+[!code-cs[startRebind](../DocCodeSamples.Tests/InteractiveRebinding.cs#startRebind)]
 
-* Choose expected Control types ([`WithExpectedControlType()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation)).
+To use the example script:
 
-* Exclude certain Controls ([`WithControlsExcluding()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation)).
+1. Add the script to a GameObject in your scene, such as the button that starts the rebind.
+1. In the **Inspector** window, set **Action Reference** to the action to rebind.
+1. Set **Binding Index** to the index of the binding in the action's list of bindings, counting from 0. A composite binding and each of its parts count as separate entries.
+1. In the **Button** component of the button, under **On Click**, select **Add** (**+**) to add an event entry.
+1. Drag the GameObject that has the script into the object field of the new entry.
+1. In the function dropdown of the entry, select **InteractiveRebinding** > **StartRebind ()**.
+1. Enter Play mode, select the button, and then actuate the control you want to bind.
 
-* Set a Control to cancel the operation ([`WithCancelingThrough()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation)).
+When the user actuates a matching control, the operation overrides only the binding at **Binding Index**. The `OnComplete` callback then disposes of the operation and enables the action again. If the GameObject is disabled or destroyed while the rebind waits for input, `OnDisable` cancels the rebind.
 
-* Choose which bindings to apply the operation on if the Action has multiple bindings ([`WithTargetBinding()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation), [`WithBindingGroup()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation), [`WithBindingMask()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation)).
+If you use UI Toolkit instead of Unity UI, call `StartRebind` from the `clicked` event of the button.
 
-Refer to the scripting API reference for [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) for a full overview.
+## Change the default settings
 
-Note that [`PerformInteractiveRebinding()`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions) automatically applies a set of default configurations based on the given action and targeted binding.
+`PerformInteractiveRebinding` gives the operation default settings that suit most rebinding interfaces. Change these settings when they don't match how your users rebind, for example to accept only gamepad controls, or to let users cancel with a gamepad button instead of a key.
+
+The following table lists the operation's settings, their default values, and the methods that change them.
+
+| **Setting** | **Default** | **Method** |
+| --- | --- | --- |
+| Accepted control type | The action's expected control type. | `WithExpectedControlType` |
+| Accepted controls | Controls on any device. If the target binding belongs to control schemes, only controls on the devices that those control schemes require. | `WithControlsHavingToMatchPath` |
+| Excluded controls | Pointer and touch position and delta, and mouse click count, so that operating your interface doesn't rebind the action. | `WithControlsExcluding` |
+| Cancel control | The **Escape** key, unless the action expects a button. | `WithCancelingThrough` |
+| Suppressed input | Input that the operation matches doesn't trigger other actions. The device state still updates, so code that reads the device directly, such as `Keyboard.current.kKey.isPressed`, still detects the input. | `WithMatchingEventsBeingSuppressed` |
+| Target bindings | The binding at the index you pass. If you don't pass an index, every binding on the action. | `WithTargetBinding`, `WithBindingGroup`, or `WithBindingMask` |
+
+For all the methods that configure the operation, refer to the [`InputActionRebindingExtensions.RebindingOperation`](xref:UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation) API reference.
+
+## Additional resources
+
+- [User rebinding at runtime](user-rebinding-runtime.md)
+- [Look up bindings](look-up-bindings.md)
+- [Save and load rebinds](save-load-rebinds.md)
+- [Restore original bindings](restore-original-bindings.md)
+- [Display bindings to users](display-bindings.md)

@@ -147,7 +147,9 @@ namespace UnityEngine.InputSystem.Users
         /// <remarks>
         ///
         /// This list is cleared once the user has either regained lost devices or has regained other devices
-        /// such that the <see cref="controlScheme"/> is satisfied.
+        /// such that the <see cref="controlScheme"/> is satisfied. Unpairing a device also removes the other
+        /// devices of the same controller, such as a gamepad's motion sensors, from this list
+        /// (see <see cref="UnpairDevice"/>).
         /// </remarks>
         /// <seealso cref="InputUserChange.DeviceRegained"/>
         /// <seealso cref="InputUserChange.DeviceLost"/>
@@ -248,6 +250,10 @@ namespace UnityEngine.InputSystem.Users
         /// Each notification receives the user that was affected by the change and, in the form of <see cref="InputUserChange"/>,
         /// a description of what has changed about the user. The third parameter may be null but if the change will be related
         /// to an input device, will reference the device involved in the change.
+        ///
+        /// On platforms that report one controller as several devices, such as a gamepad and its motion sensors,
+        /// pairing or unpairing one of them sends one <see cref="InputUserChange.DevicePaired"/> or
+        /// <see cref="InputUserChange.DeviceUnpaired"/> for each device that changes.
         /// </remarks>
         public static event Action<InputUser, InputUserChange, InputDevice> onChange
         {
@@ -590,6 +596,14 @@ namespace UnityEngine.InputSystem.Users
         /// is automatically updated.
         ///
         /// Sends <see cref="InputUserChange.DeviceUnpaired"/> through <see cref="onChange"/>.
+        ///
+        /// If the platform reports <paramref name="device"/> as one of several devices of the same controller, such
+        /// as a gamepad and its motion sensors, the method also unpairs the other devices of that controller from the
+        /// user and removes them from <see cref="lostDevices"/>. <see cref="onChange"/> receives a separate
+        /// <see cref="InputUserChange.DeviceUnpaired"/> for each one. Other users keep the devices paired with them.
+        ///
+        /// Unpairing a sensor therefore unpairs the whole controller. To stop using a sensor, disable it with
+        /// <see cref="InputSystem.DisableDevice"/>, or disable the action that reads it, instead of unpairing it.
         /// </remarks>
         /// <seealso cref="PerformPairingWithDevice"/>
         /// <seealso cref="pairedDevices"/>
@@ -607,7 +621,10 @@ namespace UnityEngine.InputSystem.Users
             if (!pairedDevices.ContainsReference(device))
                 return;
 
+            // Read before the listeners run: one may remove this user through this variable, which clears m_Id.
+            var userId = m_Id;
             RemoveDeviceFromUser(userIndex, device);
+            UnpairOtherInterfaces(userId, device);
         }
 
         /// <summary>
@@ -795,6 +812,9 @@ namespace UnityEngine.InputSystem.Users
         /// <param name="user">Optional parameter. If given, instead of creating a new user to pair the device
         /// to, the device is paired to the given user.</param>
         /// <param name="options">Optional set of options to modify pairing behavior.</param>
+        /// <returns>The new user, or <paramref name="user"/> when given. If a listener of <see cref="onChange"/>
+        /// removes that user while the device is being paired (on <see cref="InputUserChange.DevicePaired"/>), the
+        /// method still returns that user, and <see cref="valid"/> is <c>false</c>.</returns>
         /// <remarks>
         /// By default, a new user is created and <paramref name="device"/> is added <see cref="pairedDevices"/>
         /// of the user and <see cref="InputUserChange.DevicePaired"/> is sent on <see cref="onChange"/>.
@@ -805,6 +825,13 @@ namespace UnityEngine.InputSystem.Users
         /// devices currently paired to the user to first be unpaired.
         ///
         /// The method will not prevent pairing of the same device to multiple users.
+        ///
+        /// If the platform reports <paramref name="device"/> as one of several devices of the same controller, for
+        /// example a gamepad and its motion sensors, the other devices of that controller are paired with the same
+        /// user as well. Each one sends its own <see cref="InputUserChange.DevicePaired"/>, in no defined order.
+        /// The method skips devices that are already paired with the user, and devices that the user has lost. A lost
+        /// device is paired again when it's regained. A device of the controller that's added later joins every user
+        /// that has another device of that controller paired. Any other device is paired on its own.
         ///
         /// Note that if the user has an associated set of actions (<see cref="actions"/>), the list of devices on the
         /// actions (<see cref="IInputActionCollection.devices"/>) will automatically be updated meaning that the newly
@@ -841,6 +868,7 @@ namespace UnityEngine.InputSystem.Users
             if (user == default)
             {
                 userIndex = AddUser();
+                user = s_GlobalState.allUsers[userIndex];
             }
             else
             {
@@ -869,7 +897,175 @@ namespace UnityEngine.InputSystem.Users
             if (!accountSelectionInProgress)
                 AddDeviceToUser(userIndex, device);
 
-            return s_GlobalState.allUsers[userIndex];
+            // A listener may have removed users, which moves the users after them to a lower index.
+            // Return the copy taken before the pairing listeners ran.
+            return user;
+        }
+
+        /// <summary>
+        /// Pairs the other interfaces of a device's composite with the same user.
+        /// </summary>
+        /// <remarks>
+        /// Called by <see cref="AddDeviceToUser"/> after <paramref name="device"/> itself is paired, hence it covers
+        /// every way of pairing. An interface that is already paired with the user is skipped, and so is one the user
+        /// has lost, since that one is paired again when it is regained. Does nothing if the device has no composite
+        /// id.
+        ///
+        /// Stops as soon as <paramref name="device"/> is no longer paired with the user, or the user no longer
+        /// exists, since listeners notified of a pairing may unpair devices or remove the user.
+        /// </remarks>
+        /// <param name="userId">Id of the user.</param>
+        /// <param name="device">Device whose composite's other interfaces to pair.</param>
+        /// <param name="dontUpdateControlScheme">Passed on to <see cref="AddDeviceToUser"/>.</param>
+        private static void PairOtherInterfaces(uint userId, InputDevice device, bool dontUpdateControlScheme)
+        {
+            var userIndex = TryFindUserIndex(userId);
+            if (!device.HasCompositeId() || userIndex == -1)
+                return;
+
+            // Collected first, since pairing notifies listeners that may add or remove devices. An entry reads
+            // null once a listener has removed its device.
+            using (var others = new InputControlList<InputDevice>(Allocator.Temp))
+            {
+                foreach (var other in InputSystem.devices)
+                {
+                    if (other.HasCompositeId(device.compositeId) &&
+                        !s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(other) &&
+                        !s_GlobalState.allUsers[userIndex].lostDevices.ContainsReference(other))
+                        others.Add(other);
+                }
+
+                using (InputActionRebindingExtensions.DeferBindingResolution())
+                {
+                    for (var i = 0; i < others.Count; ++i)
+                    {
+                        userIndex = TryFindUserIndex(userId);
+                        if (userIndex == -1 || !s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
+                            break;
+
+                        var other = others[i];
+                        if (other != null && !s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(other))
+                            AddDeviceToUser(userIndex, other, dontUpdateControlScheme: dontUpdateControlScheme);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Unpairs the other interfaces of a device's composite from a user.
+        /// </summary>
+        /// <remarks>
+        /// Only interfaces paired with this user are unpaired, hence an interface paired with another user stays
+        /// paired. Does nothing if the device has no composite id.
+        ///
+        /// Interfaces the user has lost are dropped from its lost devices too, since regaining one would pair the
+        /// composite with the user again. That includes an interface a listener removes while it's paired.
+        ///
+        /// Stops as soon as <paramref name="device"/> is paired with the user again, or the user no longer exists,
+        /// since listeners notified of an unpairing may pair devices or remove the user. Pairing the device again
+        /// pairs the interfaces already unpaired.
+        /// </remarks>
+        /// <param name="userId">Id of the user.</param>
+        /// <param name="device">Device, already unpaired, whose composite's other interfaces to unpair.</param>
+        private static void UnpairOtherInterfaces(uint userId, InputDevice device)
+        {
+            var userIndex = TryFindUserIndex(userId);
+            if (!device.HasCompositeId() || userIndex == -1)
+                return;
+
+            // Collected first, since removal shifts the paired devices and notifies listeners. An entry reads null
+            // once a listener has removed its device, which makes it a lost device of the user instead.
+            using (var others = new InputControlList<InputDevice>(Allocator.Temp))
+            {
+                foreach (var paired in s_GlobalState.allUsers[userIndex].pairedDevices)
+                {
+                    if (paired != device && paired.HasCompositeId(device.compositeId))
+                        others.Add(paired);
+                }
+
+                using (InputActionRebindingExtensions.DeferBindingResolution())
+                {
+                    for (var i = 0; i < others.Count; ++i)
+                    {
+                        userIndex = TryFindUserIndex(userId);
+                        if (userIndex == -1 || s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
+                            return;
+
+                        if (others[i] != null)
+                            RemoveDeviceFromUser(userIndex, others[i]);
+                    }
+                }
+            }
+
+            userIndex = TryFindUserIndex(userId);
+            if (userIndex == -1 || s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
+                return;
+
+            // Backwards, since removal shifts the later lost devices. It does not notify listeners.
+            var lostDevices = s_GlobalState.allUsers[userIndex].lostDevices;
+            for (var i = lostDevices.Count - 1; i >= 0; --i)
+            {
+                if (lostDevices[i].HasCompositeId(device.compositeId))
+                    RemoveDeviceFromUser(userIndex, lostDevices[i], asLostDevice: true);
+            }
+        }
+
+        /// <summary>
+        /// Pairs a newly added device with every user that holds another interface of its composite.
+        /// </summary>
+        /// <remarks>
+        /// The users are collected first, since pairing notifies listeners that may add or remove users or devices.
+        /// Each user is checked again before pairing, and pairing stops once a listener has removed the device.
+        /// </remarks>
+        /// <param name="device">Device that was added.</param>
+        private static void PairWithUsersOfComposite(InputDevice device)
+        {
+            if (!device.HasCompositeId() || s_GlobalState.allUserCount == 0)
+                return;
+
+            var userIds = new NativeArray<uint>(s_GlobalState.allUserCount, Allocator.Temp);
+            try
+            {
+                var userCount = 0;
+                for (var userIndex = 0; userIndex < s_GlobalState.allUserCount; ++userIndex)
+                {
+                    if (HoldsOtherInterfaceOnly(userIndex, device))
+                        userIds[userCount++] = s_GlobalState.allUsers[userIndex].id;
+                }
+
+                for (var i = 0; i < userCount && device.added; ++i)
+                {
+                    var userIndex = TryFindUserIndex(userIds[i]);
+                    if (userIndex != -1 && HoldsOtherInterfaceOnly(userIndex, device))
+                        AddDeviceToUser(userIndex, device);
+                }
+            }
+            finally
+            {
+                userIds.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Whether a user holds another interface of a device's composite, but not the device itself.
+        /// </summary>
+        /// <param name="userIndex">Index of a valid user.</param>
+        /// <param name="device">Device that has a composite id.</param>
+        /// <returns>True if one of the user's paired devices is another interface of the device's composite and
+        /// the device itself is not paired with the user.</returns>
+        private static bool HoldsOtherInterfaceOnly(int userIndex, InputDevice device)
+        {
+            var pairedDevices = s_GlobalState.allUsers[userIndex].pairedDevices;
+            if (pairedDevices.ContainsReference(device))
+                return false;
+
+            for (var i = 0; i < pairedDevices.Count; ++i)
+            {
+                if (pairedDevices[i].HasCompositeId(device.compositeId))
+                    return true;
+            }
+
+            return false;
         }
 
         private static bool InitiateUserAccountSelection(int userIndex, InputDevice device,
@@ -1165,7 +1361,12 @@ namespace UnityEngine.InputSystem.Users
             HookIntoDeviceChange();
 
             // Let listeners know.
+            var userId = s_GlobalState.allUsers[userIndex].id;
             Notify(userIndex, asLostDevice ? InputUserChange.DeviceLost : InputUserChange.DevicePaired, device);
+
+            // Every way of pairing a device pairs the other interfaces of its composite too.
+            if (!asLostDevice)
+                PairOtherInterfaces(userId, device, dontUpdateControlScheme);
         }
 
         private static void RemoveDeviceFromUser(int userIndex, InputDevice device, bool asLostDevice = false)
@@ -1173,8 +1374,10 @@ namespace UnityEngine.InputSystem.Users
             Debug.Assert(userIndex >= 0 && userIndex < s_GlobalState.allUserCount, "User index is invalid");
             Debug.Assert(device != null, "Device cannot be null");
 
+            // Search only this user's devices. Another user may have lost the same device.
             var deviceIndex = asLostDevice
-                ? s_GlobalState.allLostDevices.IndexOfReference(device, s_GlobalState.allLostDeviceCount)
+                ? s_GlobalState.allLostDevices.IndexOfReference(device, s_GlobalState.allUserData[userIndex].lostDeviceStartIndex,
+                s_GlobalState.allUserData[userIndex].lostDeviceCount)
                 : s_GlobalState.allPairedDevices.IndexOfReference(device, s_GlobalState.allUserData[userIndex].deviceStartIndex,
                 s_GlobalState.allUserData[userIndex].deviceCount);
             if (deviceIndex == -1)
@@ -1288,14 +1491,14 @@ namespace UnityEngine.InputSystem.Users
                                 // Update match result on user before potentially invoking callbacks.
                                 s_GlobalState.allUserData[userIndex].controlSchemeMatch = matchResult;
 
-                                foreach (var device in matchResult.devices)
-                                {
-                                    // Skip if already paired to user.
-                                    if (s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
-                                        continue;
+                                PairPickedDevices(userIndex, scheme, matchResult.devices);
 
-                                    AddDeviceToUser(userIndex, device, dontUpdateControlScheme: true);
-                                }
+                                // The pick may name devices that were left unpaired, so match what the user holds now.
+                                // Pairing runs listeners. One that removes a device updates this match, which disposes
+                                // ours. So dispose what the user holds, never our local.
+                                s_GlobalState.allUserData[userIndex].controlSchemeMatch.Dispose();
+                                matchResult = new InputControlScheme.MatchResult(); // So the catch below never disposes ours twice.
+                                matchResult = scheme.PickDevicesFrom(s_GlobalState.allUsers[userIndex].pairedDevices);
                             }
                         }
                     }
@@ -1314,6 +1517,49 @@ namespace UnityEngine.InputSystem.Users
                 matchResult.Dispose();
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Pairs the devices a control scheme picked, until the user's paired devices satisfy all of the scheme.
+        /// </summary>
+        /// <remarks>
+        /// Devices that have a composite id go first. Pairing one pairs the rest of its controller, which may already
+        /// satisfy the scheme and make another picked device unnecessary.
+        /// </remarks>
+        private static void PairPickedDevices(int userIndex, InputControlScheme scheme, InputControlList<InputDevice> picked)
+        {
+            // Pairing runs listeners. One that removes a device updates the user's match, which disposes the list
+            // we were given. So work from a copy.
+            var devices = new InputDevice[picked.Count];
+            for (var i = 0; i < devices.Length; ++i)
+                devices[i] = picked[i];
+
+            for (var pass = 0; pass < 2; ++pass)
+            {
+                foreach (var device in devices)
+                {
+                    // Skip a device that a listener removed while we were pairing.
+                    if (!device.added)
+                        continue;
+
+                    // Skip if already paired to user.
+                    if (device.HasCompositeId() != (pass == 0) ||
+                        s_GlobalState.allUsers[userIndex].pairedDevices.ContainsReference(device))
+                        continue;
+
+                    if (DevicesSatisfyAll(s_GlobalState.allUsers[userIndex].pairedDevices, scheme))
+                        return;
+
+                    AddDeviceToUser(userIndex, device, dontUpdateControlScheme: true);
+                }
+            }
+        }
+
+        // Optional devices count too: stopping on required ones alone would leave an optional device unpaired.
+        internal static bool DevicesSatisfyAll(ReadOnlyArray<InputDevice> devices, InputControlScheme scheme)
+        {
+            using (var match = scheme.PickDevicesFrom(devices))
+                return !match.hasMissingRequiredDevices && !match.hasMissingOptionalDevices;
         }
 
         private static long UpdatePlatformUserAccount(int userIndex, InputDevice device)
@@ -1539,6 +1785,9 @@ namespace UnityEngine.InputSystem.Users
                         // Add back as normally paired device.
                         AddDeviceToUser(userIndex, device);
                     }
+
+                    // An interface that appears after its composite was paired joins the same users.
+                    PairWithUsersOfComposite(device);
                     break;
                 }
 
@@ -1719,6 +1968,11 @@ namespace UnityEngine.InputSystem.Users
             /// <remarks>
             /// If there are unpaired devices that, at the platform level, are associated with the same
             /// user account, those will take precedence over other unpaired devices.
+            ///
+            /// Devices that belong to a controller, such as a gamepad and its motion sensors, are paired first. Pairing
+            /// one of them pairs the rest of its controller, so the method stops pairing as soon as the user's paired
+            /// devices satisfy the control scheme. The user never gets a second controller only because the scheme
+            /// picked one of its sensors.
             /// </remarks>
             public ControlSchemeChangeSyntax AndPairRemainingDevices()
             {

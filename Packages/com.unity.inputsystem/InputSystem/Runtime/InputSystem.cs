@@ -2352,32 +2352,37 @@ namespace UnityEngine.InputSystem
         }
 
         /// <summary>
-        /// Listen through <see cref="onEvent"/> for a button to be pressed.
+        /// Observes button presses on any device.
         /// </summary>
         /// <remarks>
-        /// The listener will get triggered whenever a <see cref="ButtonControl"/> on any device in the list of <see cref="devices"/>
-        /// goes from not being pressed to being pressed.
+        /// The listener triggers when a <see cref="ButtonControl"/> on any device in <see cref="devices"/>
+        /// changes from unpressed to pressed.
+        ///
+        /// The listener triggers for the first pressed button found in a given <see cref="InputEvent"/>. If an event
+        /// contains multiple pressed buttons, the listener doesn't trigger multiple times. To get all button presses in an event,
+        /// listen directly through <see cref="onEvent"/> and use <see cref="InputControlExtensions.GetAllButtonPresses"/>.
+        ///
+        /// Listening for button presses has a performance overhead, so install listeners only while you need the information.
+        ///
+        /// The following example responds to the first button press, calls a delegate, and then stops listening:
         ///
         /// <example>
         /// <code>
         /// // Requires: using UnityEngine.InputSystem.Utilities;
-        /// // Response to the first button press. Calls our delegate
-        /// // and then immediately stops listening.
+        /// // Respond to the first button press, call the delegate,
+        /// // and then stop listening.
         /// InputSystem.onAnyButtonPress
         ///     .CallOnce(ctrl => Debug.Log($"Button {ctrl} was pressed"));
         /// </code>
         /// </example>
         ///
-        /// Note that the listener will get triggered from the first button that was found in a pressed state in a
-        /// given <see cref="InputEvent"/>. If multiple buttons are pressed in an event, the listener will not
-        /// get triggered multiple times. To get all button presses in an event, use <see cref="InputControlExtensions.GetAllButtonPresses"/>
-        /// and instead listen directly through <see cref="onEvent"/>.
+        /// The following example handles all button presses in an event:
         ///
         /// <example>
         /// <code>
         /// // Requires: using UnityEngine.InputSystem.Utilities;
-        /// // Response to the first button press. Calls our delegate
-        /// // and then immediately stops listening.
+        /// // Respond to the first button press event, log every button pressed in it,
+        /// // and then stop listening.
         /// InputSystem.onEvent
         ///     .Where(e => e.HasButtonPress())
         ///     .CallOnce(eventPtr =>
@@ -2388,8 +2393,7 @@ namespace UnityEngine.InputSystem
         /// </code>
         /// </example>
         ///
-        /// There is a certain overhead to listening for button presses so it is best to have listeners
-        /// installed only while the information is actually needed.
+        /// The following example spawns a new player when a button on a device is pressed:
         ///
         /// <example>
         /// <code>
@@ -2398,7 +2402,7 @@ namespace UnityEngine.InputSystem
         /// using UnityEngine.InputSystem;
         /// using UnityEngine.InputSystem.Utilities;
         ///
-        /// // Script that will spawn a new player when a button on a device is pressed.
+        /// // Spawns a new player when a button on a device is pressed.
         /// public class JoinPlayerOnPress : MonoBehaviour
         /// {
         ///     // We instantiate this GameObject to create a new player object.

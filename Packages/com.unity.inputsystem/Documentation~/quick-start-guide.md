@@ -27,7 +27,7 @@ After you have created and assigned some project-wide actions, you can use the *
 
 You can use this window to view the Actions to find out their names, value types, and what their corresponding bindings. You can also edit, delete, or add new Actions here.
 
-[Read more about using the Input Action Settings Window.](actions-editor.md)
+For more information, refer to [Input Actions Editor window reference](input-actions-editor-window-reference.md).
 
 
 ## The default action maps and Actions

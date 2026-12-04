@@ -34,7 +34,7 @@ To track the device that the player most recently used to perform an action:
 
 3. Replace the `Debug.Log` call with code that updates your button prompts.
 
-To show the right icon for each binding on the new device, refer to [Display bindings](display-bindings.md).
+To show the right icon for each binding on the new device, refer to [Display bindings to users](display-bindings.md).
 
 ## Find the last device of a type
 

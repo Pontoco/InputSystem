@@ -27,7 +27,7 @@ Use **Priority Consumption** to decide which action responds to a shared control
 For example, to make a **Shift**+**B** action block a **B** action:
 
 1. Enable **Priority Consumption**.
-1. In the [Input Actions Editor](xref:input-system-input-actions-editor-landing), select the **Shift**+**B** action and set **Priority** to a value greater than `0`, such as `10`.
+1. In the [Input Actions Editor](xref:input-system-actions-editor-window), select the **Shift**+**B** action and set **Priority** to a value greater than `0`, such as `10`.
 1. Leave the **Priority** of the **B** action at `0`.
 
 When the user presses **Shift**+**B**, the **Shift**+**B** action performs first and consumes the **B** press, so the **B** action doesn't respond. When the user presses **B** on its own, the **Shift**+**B** action doesn't perform, so the **B** action responds as usual.

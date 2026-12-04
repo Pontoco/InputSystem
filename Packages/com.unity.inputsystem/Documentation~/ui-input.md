@@ -11,7 +11,7 @@ Choose a supported UI stack and UI Input Module, configure the built-in UI actio
 | **Topic** | **Description** |
 | :--- | :--- |
 | **[Supported UI systems](supported-ui-systems.md)** | Compare uGUI, UI Toolkit, and IMGUI support and set up the UI Input Module. |
-| **[Configure UI Input Actions](configure-ui-input-action-map.md)** | Edit bindings for the built-in UI action map in the Actions Editor. |
+| **[Configure UI Input Actions](configure-ui-input-action-map.md)** | Edit bindings for the built-in UI action map in the Input Actions Editor. |
 | **[Default UI Action Map reference](ui-action-map-reference.md)** | Look up Navigate, Submit, Point, Click, and other default UI actions. |
 | **[Handling input target ambiguity](handling-input-target-ambiguity.md)** | Route input between gameplay and UI when both are active. |
 | **[Use a Virtual Mouse for UI cursor control](virtual-mouse-ui-cursor-control.md)** | Drive uGUI pointer input from gamepads and joysticks with a virtual mouse. |

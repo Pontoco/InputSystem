@@ -25,6 +25,21 @@ To create a user and pair a device with it, call [`InputUser.PerformPairingWithD
 
 To pair a device with an existing user, such as a user that an earlier call to `PerformPairingWithDevice` returned, call `InputUser.PerformPairingWithDevice` and pass that user as the `user` argument. By default, the method adds the device to the devices already paired with that user. To unpair those devices first, pass [`InputUserPairingOptions.UnpairCurrentDevicesFromUser`](xref:UnityEngine.InputSystem.Users.InputUserPairingOptions.UnpairCurrentDevicesFromUser) as the `options` argument.
 
+### Pair a controller that reports several devices
+
+On platforms that report one controller as several devices, such as a gamepad and its motion sensors, the Input System pairs those devices as a group. You don't need to pair the sensors yourself. The Input System does the following:
+
+- When you pair one of the devices with a user, it also pairs the others with the same user.
+- When you unpair one of the devices from a user, it also unpairs the others from that user. Other users keep the devices paired with them.
+- When a device of the controller is added later, it pairs that device with each user that has another device of the same controller.
+- It sends one [`InputUserChange.DevicePaired`](xref:UnityEngine.InputSystem.Users.InputUserChange) or [`InputUserChange.DeviceUnpaired`](xref:UnityEngine.InputSystem.Users.InputUserChange) notification for each device. A listener on [`InputUser.onChange`](xref:UnityEngine.InputSystem.Users.InputUser) receives several notifications for one controller.
+
+The Input System pairs and unpairs any other device individually.
+
+Unpairing a sensor unpairs the whole controller. To stop using a sensor, disable it with [`InputSystem.DisableDevice`](xref:UnityEngine.InputSystem.InputSystem.DisableDevice*), or disable the action that reads it, instead of unpairing it.
+
+Pairing doesn't enable a gamepad's sensors, which are disabled by default. To read the sensors, enable them first. For more information, refer to [Read the sensors of a gamepad](query-sensors.md#read-the-sensors-of-a-gamepad).
+
 ## Associate actions and a control scheme with the user
 
 By default, an action responds to every device that matches its bindings, whichever user the device is paired with. In local multiplayer, this means one player's gamepad can trigger every player's actions. To give each user their own input, associate actions and a control scheme with the user:

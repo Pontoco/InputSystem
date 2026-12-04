@@ -44,7 +44,7 @@ To find actions by name and read their values in a script:
 
 When you enter Play mode, the script reads the values of the **Move** and **Jump** actions every frame. If it doesn't, check the following:
 
-- If `FindAction` returns `null`, the project-wide asset has no action with the name you specified. Check the action's name in the [Input Actions Editor](actions-editor.md).
+- If `FindAction` returns `null`, the project-wide asset has no action with the name you specified. Check the action's name in the [Input Actions Editor](input-actions-editor-window-reference.md).
 - If calling `FindAction` throws a `NullReferenceException`, `InputSystem.actions` is `null` because no action asset is assigned as project-wide. For more information, refer to [Assign an existing action asset as project-wide](assign-project-wide-actions.md).
 
 The following example script combines all these steps:

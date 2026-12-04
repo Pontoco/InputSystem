@@ -21,7 +21,7 @@ Additionally, each Interaction type has unique properties.
 |**Hold Time**| Set the duration in seconds that the control must be pressed for the hold to register.|
 
 
-## MultiTap
+## Multi Tap
 
 |Property|Description|
 |-|-|
@@ -35,7 +35,7 @@ Additionally, each Interaction type has unique properties.
 |-|-|
 |**Trigger behavior**|Define when the interaction triggers. The options available by default are: <br/>- **Press Only**: Trigger the action when the button enters a pressed state. <br/> **Release Only**: Trigger the action or binding when the button exits a pressed state.  <br/>- **Press and Release**: Trigger the action when the button enters a pressed state, and again when it exits a pressed state.  |
 
-## Slow Tap
+## Long Tap
 
 |Property|Description|
 |-|-|

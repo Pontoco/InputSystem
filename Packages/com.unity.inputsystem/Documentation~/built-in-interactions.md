@@ -4,102 +4,137 @@ uid: input-system-built-in-interactions
 
 # Built-in interactions
 
-The Input System package comes with a set of built-in interactions, which you can use on actions and bindings:
+Find the parameters and callback conditions of the built-in interactions you can use to control when an action triggers, such as on release, after a hold, or on a double tap.
 
-* [`PressInteraction`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)
-* [`HoldInteraction`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction)
-* [`TapInteraction`](xref:UnityEngine.InputSystem.Interactions.TapInteraction)
-* [`SlowTapInteraction`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction)
-* [`MultiTapInteraction`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)
+The Input System package includes the following built-in interactions:
 
-Each built-in Interaction has its own parameters, and responds differently to Interaction callbacks.
+- [`PressInteraction`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)
+- [`HoldInteraction`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction)
+- [`TapInteraction`](xref:UnityEngine.InputSystem.Interactions.TapInteraction)
+- [`SlowTapInteraction`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction)
+- [`MultiTapInteraction`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)
 
-Many parameters default to a value in the Input settings. In the Inspector, a parameter that uses its default value has **Default** enabled. To set your own value for a binding or action, disable **Default** and enter the value. To change the default for all bindings and actions, change the setting in **Edit** > **Project Settings** > **Input System Package**. For more information, refer to [Default value properties](default-value-properties.md).
+Each built-in interaction has its own parameters, and triggers the `started`, `performed`, and `canceled` callbacks under different conditions. To add an interaction, refer to [Apply interactions to actions](apply-interactions-actions.md) and [Apply interactions to bindings](apply-interactions-bindings.md). If you don't add an interaction to an action or its bindings, the Input System uses the [default interaction](default-interactions.md) for the action's type.
 
-> [!NOTE]
-> The built-in Interactions operate on Control actuation and don't use Control values directly. The Input System evaluates the `pressPoint` parameters against the magnitude of the Control actuation. This means you can use these Interactions on any Control which has a magnitude, such as sticks, and not just on buttons.
+## Default parameter values
 
-If an action or binding has no interaction set, the system uses its [default Interaction](default-interactions.md).
+Some parameters, such as `pressPoint` and `duration`, use a project-wide default value from the Input System settings. The **Default value** column in each parameter table names the setting.
+
+To use a different value for one action or binding, select the interaction in the **Input Actions Editor** window or the **Inspector** window, turn off **Default** next to the parameter, and enter the value.
+
+To change the default value for every action and binding, go to **Edit** > **Project Settings** > **Input System Package** and change the setting. For more information, refer to [Default value properties](default-value-properties.md).
+
+## Press and release points
+
+The built-in interactions don't read a control's value directly. Instead, they compare the control's [actuation](control-actuation.md), which is how far the control is from its resting position, against `pressPoint`. For example, a stick's actuation is how far it's pushed from the center in any direction. As a result, you can use these interactions on any control that has an actuation, such as a stick or a trigger, not only on buttons.
+
+For the press, tap, and multi-tap interactions, the release point is `pressPoint` multiplied by the **Button Release Threshold** setting. A control must drop below the release point before these interactions consider it released. The hold and slow tap interactions have no separate release point, and consider a control released when its actuation drops below `pressPoint`.
 
 ## Press
 
-You can use a [`PressInteraction`](xref:UnityEngine.InputSystem.Interactions.PressInteraction) to explicitly force button-like interactions. Use the [`behavior`](xref:UnityEngine.InputSystem.Interactions.PressInteraction) parameter to select if the Interaction should trigger on button press, release, or both.
+Use a `PressInteraction` to trigger an action when a control is pressed, released, or both, at a press point you choose. Use the `behavior` parameter to select whether the interaction triggers on press, release, or both.
 
-|__Parameter__|Inspector label|Type|Description|Default value|
-|---|---|---|---|---|
-|[`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|**Press Point**|`float`|The amount of actuation a control requires before the Input System considers it pressed.|The **Default Button Press Point** setting|
-|[`behavior`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|**Trigger Behavior**|[`PressBehavior`](xref:UnityEngine.InputSystem.Interactions.PressBehavior)|Whether the interaction triggers on press, on release, or on both.|`PressOnly`|
+The following table lists the `PressInteraction` parameters.
 
+| **Parameter** | **UI label** | **Type** | **Description** | **Default value** |
+| --- | --- | --- | --- | --- |
+| `pressPoint` | **Press Point** | `float` | The amount of actuation a control requires before the Input System considers it pressed. | The **Default Button Press Point** setting |
+| `behavior` | **Trigger Behavior** | [`PressBehavior`](xref:UnityEngine.InputSystem.Interactions.PressBehavior) | Whether the interaction triggers on press, on release, or on both. | `PressOnly` |
 
-|__Callbacks__/[`behavior`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|`PressOnly`|`ReleaseOnly`|`PressAndRelease`|
-|---|-----------|-------------|-----------------|
-|[`started`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|
-|[`performed`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|- Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)<br>or<br>- Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.PressInteraction)|
-|[`canceled`](xref:UnityEngine.InputSystem.InputAction)|not used|not used|not used|
+The following table lists when each callback occurs for each `behavior` value. The column headings are the `behavior` values.
+
+| **Callback** | **`PressOnly`** | **`ReleaseOnly`** | **`PressAndRelease`** |
+| --- | --- | --- | --- |
+| `started` | Control actuation rises above 0, before it reaches `pressPoint`. Also occurs after `performed`, when actuation drops below the release point but stays above 0. | Control actuation rises above 0, before it reaches `pressPoint`. | Control actuation rises above 0, before it reaches `pressPoint`. |
+| `performed` | Control actuation reaches `pressPoint`. The action stays performed until actuation drops below the release point. | Control actuation goes back below the release point after reaching `pressPoint`. | Control actuation reaches `pressPoint`, and again when it goes back below the release point. |
+| `canceled` | Control actuation returns to 0, either before it reaches `pressPoint` or after release. | Control actuation returns to 0 before it reaches `pressPoint`, or immediately after `performed`. | Control actuation returns to 0, either before it reaches `pressPoint` or after release. |
+
+For digital controls, such as gamepad buttons, `started` and `performed` occur in the same frame when the press behavior is Press Only or Press And Release.
 
 ## Hold
 
-A [`HoldInteraction`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction) requires the user to hold a Control for [`duration`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction) seconds before the Input System triggers the Action.
+A `HoldInteraction` requires the user to hold a control for `duration` seconds before the Input System triggers the action.
 
-|__Parameter__|Inspector label|Type|Description|Default value|
-|---|---|---|---|---|
-|[`duration`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction)|**Hold Time**|`float`|The time, in seconds, that the user must hold the control for the interaction to register a hold.|The **Default Hold Time** setting|
-|[`pressPoint`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction)|**Press Point**|`float`|The amount of actuation a control requires before the Input System considers it pressed.|The **Default Button Press Point** setting|
+The following table lists the `HoldInteraction` parameters.
 
+| **Parameter** | **UI label** | **Type** | **Description** | **Default value** |
+| --- | --- | --- | --- | --- |
+| `duration` | **Hold Time** | `float` | The time, in seconds, that the user must hold the control for the interaction to register a hold. | The **Default Hold Time** setting |
+| `pressPoint` | **Press Point** | `float` | The amount of actuation a control requires before the Input System considers it pressed. | The **Default Button Press Point** setting |
 
-To display UI feedback when a button starts being held, use the [`started`](xref:UnityEngine.InputSystem.InputAction) callback.
+The following table lists when each callback occurs.
+
+| **Callback** | **Occurs when** |
+| --- | --- |
+| `started` | Control actuation reaches `pressPoint`. |
+| `performed` | Control actuation stays above 0 for `duration` after it reaches `pressPoint`. The action stays performed until actuation drops below `pressPoint`. |
+| `canceled` | Control actuation returns to 0 before `duration`. Also occurs when actuation drops below `pressPoint` after `performed`. |
+
+To display UI feedback when the user starts holding a button, use the `started` callback.
 
 [!code-cs[holdFeedback](../DocCodeSamples.Tests/BuiltInInteractions.cs#holdFeedback)]
 
-|__Callbacks__||
-|---|---|
-|[`started`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction).|
-|[`performed`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude held above [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction) for >= [`duration`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction).|
-|[`canceled`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction) before [`duration`](xref:UnityEngine.InputSystem.Interactions.HoldInteraction) (that is, the button was not held long enough).|
-
 ## Tap
 
-A [`TapInteraction`](xref:UnityEngine.InputSystem.Interactions.TapInteraction) requires the user to press and release a Control within [`duration`](xref:UnityEngine.InputSystem.Interactions.TapInteraction) seconds to trigger the Action.
+A `TapInteraction` requires the user to press and release a control within `duration` seconds to trigger the action.
 
-|__Parameter__|Inspector label|Type|Description|Default value|
-|---|---|---|---|---|
-|[`duration`](xref:UnityEngine.InputSystem.Interactions.TapInteraction)|**Max Tap Duration**|`float`|The maximum time, in seconds, between when the user presses and releases the control for the interaction to register a tap. If the user holds the control longer, the tap is canceled.|The **Default Tap Time** setting|
-|[`pressPoint`](xref:UnityEngine.InputSystem.Interactions.TapInteraction)|**Press Point**|`float`|The amount of actuation a control requires before the Input System considers it pressed.|The **Default Button Press Point** setting|
+The following table lists the `TapInteraction` parameters.
 
-|__Callbacks__||
-|---|---|
-|[`started`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.TapInteraction).|
-|[`performed`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.TapInteraction) before [`duration`](xref:UnityEngine.InputSystem.Interactions.TapInteraction).|
-|[`canceled`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude held above [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.TapInteraction) for >= [`duration`](xref:UnityEngine.InputSystem.Interactions.TapInteraction) (that is, the tap was too slow).|
+| **Parameter** | **UI label** | **Type** | **Description** | **Default value** |
+| --- | --- | --- | --- | --- |
+| `duration` | **Max Tap Duration** | `float` | The maximum time, in seconds, between when the user presses and releases the control for the interaction to register a tap. If the user holds the control longer, the tap is canceled. | The **Default Tap Time** setting |
+| `pressPoint` | **Press Point** | `float` | The amount of actuation a control requires before the Input System considers it pressed. | The **Default Button Press Point** setting |
 
-## SlowTap
+The following table lists when each callback occurs.
 
-A [`SlowTapInteraction`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction) requires the user to press and hold a Control for a minimum duration of [`duration`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction) seconds, and then release it, to trigger the Action.
+| **Callback** | **Occurs when** |
+| --- | --- |
+| `started` | Control actuation reaches `pressPoint`. |
+| `performed` | Control actuation goes back below the release point within `duration`. |
+| `canceled` | Control actuation doesn't go back below the release point within `duration`. This occurs as soon as `duration` passes, even if the user is still holding the control. |
 
-|__Parameter__|Inspector label|Type|Description|Default value|
-|---|---|---|---|---|
-|[`duration`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction)|**Min Tap Duration**|`float`|The minimum time, in seconds, that the user must hold the control for the interaction to register a slow tap. If the user releases the control sooner, the slow tap is canceled.|The **Default Slow Tap Time** setting|
-|[`pressPoint`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction)|**Press Point**|`float`|The amount of actuation a control requires before the Input System considers it pressed.|The **Default Button Press Point** setting|
+## Slow tap
 
-|__Callbacks__||
-|---|---|
-|[`started`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction).|
-|[`performed`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction) after [`duration`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction).|
-|[`canceled`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude goes back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction) before [`duration`](xref:UnityEngine.InputSystem.Interactions.SlowTapInteraction) (that is, the tap was too fast).|
+A `SlowTapInteraction` requires the user to press and hold a control for a minimum duration of `duration` seconds, and then release it, to trigger the action. In the Unity Editor, this interaction appears as **Long Tap**.
 
-## MultiTap
+The following table lists the `SlowTapInteraction` parameters.
 
-You can use `MultiTap` to detect double-click or multi-click gestures. For a [`MultiTapInteraction`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) to trigger, the user must press a control and release it within [`tapTime`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) seconds, repeating the press-and-release process [`tapCount`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) times. There can't be more than [`tapDelay`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) seconds between taps.
+| **Parameter** | **UI label** | **Type** | **Description** | **Default value** |
+| --- | --- | --- | --- | --- |
+| `duration` | **Min Tap Duration** | `float` | The minimum time, in seconds, that the user must hold the control for the interaction to register a slow tap. If the user releases the control sooner, the slow tap is canceled. | The **Default Slow Tap Time** setting |
+| `pressPoint` | **Press Point** | `float` | The amount of actuation a control requires before the Input System considers it pressed. | The **Default Button Press Point** setting |
 
-|__Parameter__|Inspector label|Type|Description|Default value|
-|---|---|---|---|---|
-|[`tapTime`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)|**Max Tap Duration**|`float`|The maximum time, in seconds, that the user can hold the control for each tap. If the user holds the control longer, the multi-tap is canceled.|The **Default Tap Time** setting|
-|[`tapDelay`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)|**Max Tap Spacing**|`float`|The maximum time, in seconds, between taps. If the next tap takes longer, the multi-tap is canceled.|The **MultiTap Delay Time** setting|
-|[`tapCount`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)|**Tap Count**|`int`|The number of taps the user must make in a row. For example, `2` is a double tap.|`2`|
-|[`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction)|**Press Point**|`float`|The amount of actuation a control requires before the Input System considers it pressed.|The **Default Button Press Point** setting|
+The following table lists when each callback occurs.
 
-|__Callbacks__||
-|---|---|
-|[`started`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude crosses [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction).|
-|[`performed`](xref:UnityEngine.InputSystem.InputAction)|Control magnitude went back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) and back up above it repeatedly for [`tapCount`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) times.|
-|[`canceled`](xref:UnityEngine.InputSystem.InputAction)|- After going back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction), Control magnitude did not go back above [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) within [`tapDelay`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) time (that is, taps were spaced out too far apart).<br>or<br>- After going back above [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction), Control magnitude did not go back below [`pressPoint`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) within [`tapTime`](xref:UnityEngine.InputSystem.Interactions.MultiTapInteraction) time (that is, taps were too long).|
+| **Callback** | **Occurs when** |
+| --- | --- |
+| `started` | Control actuation reaches `pressPoint`. |
+| `performed` | Control actuation goes back below `pressPoint` after `duration`. |
+| `canceled` | Control actuation goes back below `pressPoint` before `duration`, which means the tap was too fast. |
+
+## Multi-tap
+
+Use a `MultiTapInteraction` to detect double-click or multi-click gestures. For the interaction to trigger, the user must press a control and release it within `tapTime` seconds, repeating the press-and-release process `tapCount` times. There can't be more than `tapDelay` seconds between taps.
+
+The following table lists the `MultiTapInteraction` parameters.
+
+| **Parameter** | **UI label** | **Type** | **Description** | **Default value** |
+| --- | --- | --- | --- | --- |
+| `tapTime` | **Max Tap Duration** | `float` | The maximum time, in seconds, that the user can hold the control for each tap. If the user holds the control longer, the multi-tap is canceled. | The **Default Tap Time** setting |
+| `tapDelay` | **Max Tap Spacing** | `float` | The maximum time, in seconds, between taps. If the next tap takes longer, the multi-tap is canceled. | The **MultiTap Delay Time** setting |
+| `tapCount` | **Tap Count** | `int` | The number of taps the user must make in a row. For example, `2` is a double tap. | `2` |
+| `pressPoint` | **Press Point** | `float` | The amount of actuation a control requires before the Input System considers it pressed. | The **Default Button Press Point** setting |
+
+The following table lists when each callback occurs.
+
+| **Callback** | **Occurs when** |
+| --- | --- |
+| `started` | Control actuation reaches `pressPoint`. |
+| `performed` | Control actuation goes back below the release point for the `tapCount`th time, with each tap no longer than `tapTime` and each gap no longer than `tapDelay`. |
+| `canceled` | The taps are too far apart (control actuation doesn't go back above `pressPoint` within `tapDelay` seconds) or too long (control actuation doesn't go back below the release point within `tapTime` seconds). |
+
+## Additional resources
+
+- [Interactions](Interactions.md)
+- [Write custom interactions](write-custom-interactions.md)
+- [Bindings](bindings.md)

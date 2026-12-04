@@ -11,7 +11,7 @@ namespace UnityEngine.InputSystem
     /// Adds support for processing input-related messages sent from the <c>Unite Remote</c> app.
     /// </summary>
     /// <remarks>
-    /// A hook in the Unity runtime allows us to observe messages received from the remote (see Modules/GenericRemoteEditor).
+    /// A hook in the Unity runtime allows us to observe messages received from the remote (see Editor/Modules/GenericRemoteEditor).
     /// We get the binary blob of each message and a shot at processing the message instead of
     /// the native code doing it.
     /// </remarks>

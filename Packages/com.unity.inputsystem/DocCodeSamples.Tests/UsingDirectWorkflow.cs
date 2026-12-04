@@ -8,6 +8,12 @@ public class MyPlayerScript : MonoBehaviour
 {
     void Update()
     {
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+        {
+            Debug.Log("Jump");
+        }
+
         var gamepad = Gamepad.current;
         if (gamepad == null)
         {
@@ -16,12 +22,13 @@ public class MyPlayerScript : MonoBehaviour
 
         if (gamepad.rightTrigger.wasPressedThisFrame)
         {
-            // 'Use' code here
+            Debug.Log("Use");
         }
 
         Vector2 move = gamepad.leftStick.ReadValue();
+        if (move != Vector2.zero)
         {
-            // 'Move' code here
+            Debug.Log($"Move: {move}");
         }
     }
 }

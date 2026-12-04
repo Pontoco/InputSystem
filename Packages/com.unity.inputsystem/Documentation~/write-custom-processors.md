@@ -25,7 +25,7 @@ The public fields of a processor are its parameters, which you can set in the **
 
 ## Register the processor with the Input System
 
-Call [`InputSystem.RegisterProcessor`](xref:UnityEngine.InputSystem.InputSystem.RegisterProcessor*) when your code loads, both in the Editor and in builds. The following example registers the processor from a separate static class:
+Call [`InputSystem.RegisterProcessor`](xref:UnityEngine.InputSystem.InputSystem.RegisterProcessor*) when your code loads, both in the Unity Editor and in builds. The following example registers the processor from a separate static class:
 
 - `[InitializeOnLoad]` registers it in the Editor.
 - `[RuntimeInitializeOnLoadMethod]` registers it in builds before the first scene loads.
@@ -35,7 +35,7 @@ Call [`InputSystem.RegisterProcessor`](xref:UnityEngine.InputSystem.InputSystem.
 > [!IMPORTANT]
 > Register processors with `[InitializeOnLoad]` and `[RuntimeInitializeOnLoadMethod]`, not with the code lifecycle attributes that Unity 6.5 and later provide in the `Unity.Scripting.LifecycleManagement` namespace, such as `[OnCodeLoaded]`. The Input System initializes with `[InitializeOnLoad]` and `[RuntimeInitializeOnLoadMethod]`, so these attributes ensure that the Input System is ready when you call `RegisterProcessor`. For more information about the lifecycle attributes, refer to [Accessing the code lifecycle](https://docs.unity3d.com/6000.5/Documentation/Manual/programming-code-lifecycle.html) (Unity Manual).
 
-The processor is now available in the [Input Actions Editor](actions-editor.md). To add it in code, use its registered name. The Input System registers a processor under its class name without the `Processor` suffix, so `MyValueShiftProcessor` becomes `MyValueShift`. Names aren't case-sensitive. For example:
+The processor is now available in the [Input Actions Editor](input-actions-editor-window-reference.md). To add it in code, use its registered name. The Input System registers a processor under its class name without the `Processor` suffix, so `MyValueShiftProcessor` becomes `MyValueShift`. Names aren't case-sensitive. For example:
 
 [!code-cs[inputactionwithprocessor](../DocCodeSamples.Tests/CustomProcessors.cs#inputactionwithprocessor)]
 

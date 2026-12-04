@@ -10,7 +10,7 @@ An action's configuration includes its types, bindings, controls, control scheme
 
 | **Topic** | **Description** |
 | :--- | :--- |
-| **[Action and control types](action-and-control-types.md)** | Configure action and control types in the **Actions Editor** window. |
+| **[Action and control types](action-and-control-types.md)** | Configure action and control types in the **Input Actions Editor** window. |
 | **[Bindings](bindings.md)** | Connect an action and one or more controls identified by a control path. |
 | **[Controls](controls.md)** | Send values to the Input System with the buttons and sticks on a gamepad, the keys on a keyboard, and other devices. |
 | **[Control schemes](control-schemes.md)** | Enable or disable different sets of bindings for your actions for different types of Devices. |
@@ -20,7 +20,7 @@ An action's configuration includes its types, bindings, controls, control scheme
 
 ## Additional resources
 
-- [Actions Editor references](actions-editor.md)
+- [Input Actions Editor references](actions-editor.md)
 - [Setting up input](setting-up-input.md)
 - [Actions](Actions.md)
 - [User rebinding at runtime](user-rebinding-runtime.md)

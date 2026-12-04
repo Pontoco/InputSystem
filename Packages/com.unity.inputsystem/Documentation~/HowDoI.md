@@ -23,7 +23,7 @@ Find the instructions for common input tasks, grouped by topic.
 
 ## Set up actions and bindings
 
-* [Create a simple action, such as **Fire**](using-actions-workflow.md). Use the same technique as the **Jump** action.
+* [Create a simple action, such as **Fire**](create-edit-delete-actions.md)
 * [Make an action trigger only after the user holds a button for some time](built-in-interactions.md#hold)
 * [Use a positive and a negative button to drive an axis](composite-types-reference.md#1d-axis)
 * [Let players rebind their controls](rebind-action-runtime.md)
@@ -33,7 +33,7 @@ Find the instructions for common input tasks, grouped by topic.
 
 * [Create your own custom device](hid-create-custom-layout.md)
 * [Handle gamepad data in a format different from `GamepadState`](xref:UnityEngine.InputSystem.LowLevel.GamepadState)
-* [Use your own layout when the native backend discovers a specific device](native-devices.md)
+* [Use your own layout when the native back end discovers a specific device](use-own-layout-native-device.md)
 
 ## Work with XR devices
 

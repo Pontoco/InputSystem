@@ -7,12 +7,12 @@ uid: input-system-actions
 
 For example, the purpose of an input in a game might be to make the player's character move. The device control associated with that action might be the left gamepad stick.
 
-To associate an action with one or more device controls, you set up input bindings in the [Input Actions Editor](actions-editor.md). Then you can refer to those actions in your code, instead of the specific devices. The input bindings define which device's controls are used to perform the action. For example this screenshot shows the "Move" action's bindings to the left gamepad stick and the keyboard's arrow keys.
+To associate an action with one or more device controls, you set up input bindings in the [Input Actions Editor](input-actions-editor-window-reference.md). Then you can refer to those actions in your code, instead of the specific devices. The input bindings define which device's controls are used to perform the action. For example this screenshot shows the "Move" action's bindings to the left gamepad stick and the keyboard's arrow keys.
 
 ![The Actions panel of the Input Actions Editor in Project Settings](Images/ActionsBinding.png)<br/>
 *The Actions panel of the Input Actions Editor in Project Settings*
 
-When you get a reference to an action in your code, you can use it to check its value, or attach a callback method to be notified when it is performed. For a simple example script demonstrating this, refer to [Actions workflow](using-actions-workflow.md).
+When you get a reference to an action in your code, you can use it to check its value, or attach a callback method to be notified when it is performed. For an overview of how to read actions in your scripts, refer to [Actions workflow](using-actions-workflow.md).
 
 Actions also make it simpler to create a system that lets your players [customize their bindings at runtime](rebind-action-runtime.md), which is a common requirement for games.
 

@@ -5,7 +5,7 @@ uid: input-system-workflow-direct
 
 Follow this workflow to read device controls directly in your scripts, for prototypes and single-platform projects.
 
-The direct device workflow is the simplest input workflow, but the least flexible. It bypasses the [**Input Actions Editor**](actions-editor.md), so you don't get the features that come with [actions](Actions.md), such as bindings and rebinding. Use it for a quick implementation with one type of device. To support several types of input device or several platforms, use the [Actions workflow](using-actions-workflow.md) instead. To compare the workflows, refer to [Input System workflows comparison](workflows-comparison.md).
+The direct device workflow is the simplest input workflow, but the least flexible. It bypasses the [Input Actions Editor](input-actions-editor-window-reference.md), so you don't get the features that come with [actions](Actions.md), such as bindings and rebinding. Use it for a quick implementation with one type of device. To support several types of input device or several platforms, use the [Actions workflow](using-actions-workflow.md) instead. To compare the workflows, refer to [Input System workflows comparison](workflows-comparison.md).
 
 To read input directly from devices, complete the following task.
 

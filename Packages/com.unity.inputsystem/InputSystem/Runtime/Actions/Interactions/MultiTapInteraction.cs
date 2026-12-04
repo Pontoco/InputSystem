@@ -37,7 +37,7 @@ namespace UnityEngine.InputSystem.Interactions
         /// </summary>
         /// <remarks>
         /// If this time is exceeded, the multi-tap interaction is canceled.
-        /// If this value is equal to or smaller than zero, the input system will use the duplicate value of <see cref="tapTime"/> instead.
+        /// If this value is equal to or smaller than zero, the input system uses <see cref="InputSettings.multiTapDelayTime"/> instead.
         /// </remarks>
         [Tooltip("The maximum delay (in seconds) allowed between each tap. If this time is exceeded, the multi-tap is canceled.")]
         public float tapDelay;

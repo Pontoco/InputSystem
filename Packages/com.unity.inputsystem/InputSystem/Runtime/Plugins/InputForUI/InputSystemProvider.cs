@@ -41,13 +41,12 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         PointerState m_PenState;
         bool m_SeenPenEvents;
 
-        PointerState m_TouchState;
+        PointerState[] m_TouchStates = Array.Empty<PointerState>();
         bool m_SeenTouchEvents;
 
         struct PressedInput
         {
-            public InputActionState actionState;
-            public int bindingIndex;
+            public InputAction action;
             public InputControl control;
             public EventSource eventSource;
             public PointerEvent.Button button;
@@ -94,7 +93,8 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             m_PenState.Reset();
             m_SeenPenEvents = false;
 
-            m_TouchState.Reset();
+            for (var i = 0; i < m_TouchStates.Length; ++i)
+                m_TouchStates[i].Reset();
             m_SeenTouchEvents = false;
             m_PressedInputs.Clear();
 
@@ -106,6 +106,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             RegisterFixedActions();
 
             InputSystem.onActionsChange += OnActionsChange;
+            InputSystem.onDeviceChange += OnDeviceChange;
         }
 
         public void Shutdown()
@@ -123,6 +124,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
 
             InputSystem.onActionsChange -= OnActionsChange;
+            InputSystem.onDeviceChange -= OnDeviceChange;
         }
 
         public void OnActionsChange()
@@ -143,9 +145,6 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
 #endif
 
             m_InputEventPartialProvider.Update();
-
-            // Releases that happen while the click actions are disabled never reach the callbacks
-            ForgetReleasedInputs();
 
             // Sort events added by input actions callbacks, based on type.
             // This is necessary to ensure that events are dispatched in the correct order.
@@ -312,7 +311,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 // preserves ClickCount for within-session double-tap tracking.
                 // After a focus loss that ClickCount is stale and must be zeroed.
                 m_MouseState = default;
-                m_TouchState = default;
+                Array.Clear(m_TouchStates, 0, m_TouchStates.Length);
                 m_PenState = default;
 
                 if (mouseLastValid)
@@ -335,18 +334,25 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             {
                 case Event.Type.PointerEvent:
                 {
-                    if (m_TouchState.LastPositionValid)
-                        EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_TouchState, EventSource.Touch)));
+                    var anyTouchPositionValid = false;
+                    for (var i = 0; i < m_TouchStates.Length; ++i)
+                    {
+                        if (m_TouchStates[i].LastPositionValid)
+                        {
+                            EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_TouchStates[i], EventSource.Touch, i)));
+                            anyTouchPositionValid = true;
+                        }
+                    }
                     if (m_PenState.LastPositionValid)
-                        EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_PenState, EventSource.Pen)));
+                        EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_PenState, EventSource.Pen, 0)));
                     if (m_MouseState.LastPositionValid)
-                        EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_MouseState, EventSource.Mouse)));
+                        EventProvider.Dispatch(Event.From(ToPointerStateEvent(m_CurrentTime, m_MouseState, EventSource.Mouse, 0)));
                     else
                     {
                         // TODO maybe it's reasonable to poll and dispatch mouse state here anyway?
                     }
 
-                    return m_TouchState.LastPositionValid ||
+                    return anyTouchPositionValid ||
                         m_PenState.LastPositionValid ||
                         m_MouseState.LastPositionValid;
                 }
@@ -370,12 +376,12 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             return position;
         }
 
-        PointerEvent ToPointerStateEvent(DiscreteTime currentTime, in PointerState state, EventSource eventSource)
+        PointerEvent ToPointerStateEvent(DiscreteTime currentTime, in PointerState state, EventSource eventSource, int pointerIndex)
         {
             return new PointerEvent
             {
                 type = PointerEvent.Type.State,
-                pointerIndex = 0,
+                pointerIndex = pointerIndex,
                 position = state.LastPosition,
                 deltaPosition = Vector2.zero,
                 scroll = Vector2.zero,
@@ -417,12 +423,14 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             return EventSource.Unspecified;
         }
 
-        ref PointerState GetPointerStateForSource(EventSource eventSource)
+        ref PointerState GetPointerStateForSource(EventSource eventSource, int pointerIndex)
         {
             switch (eventSource)
             {
                 case EventSource.Touch:
-                    return ref m_TouchState;
+                    if (pointerIndex >= m_TouchStates.Length)
+                        Array.Resize(ref m_TouchStates, pointerIndex + 1);
+                    return ref m_TouchStates[pointerIndex];
                 case EventSource.Pen:
                     return ref m_PenState;
                 default:
@@ -460,7 +468,6 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         void OnPointerPerformed(InputAction.CallbackContext ctx)
         {
             var eventSource = GetEventSource(ctx);
-            ref var pointerState = ref GetPointerStateForSource(eventSource);
 
             // Overall I'm not happy how leaky this is, we're using input actions to have flexibility to bind to different controls,
             // but instead we just kinda abuse it to bind to different devices ...
@@ -469,6 +476,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             var asTouchscreenDevice = ctx.control.device is Touchscreen ? (Touchscreen)ctx.control.device : null;
             var asTouchControl = ctx.control is TouchControl ? (TouchControl)ctx.control : null;
             var pointerIndex = FindTouchFingerIndex(asTouchscreenDevice, ctx);
+            ref var pointerState = ref GetPointerStateForSource(eventSource, pointerIndex);
 
             m_ResetSeenEventsOnUpdate = false;
             if (asTouchControl != null || asTouchscreenDevice != null)
@@ -555,67 +563,48 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 : (ctx.m_State, ctx.bindingIndex, ctx.control);
         }
 
-        // Control indices change when bindings are re-resolved, such as when a device is added
-        static unsafe bool IsStillPressed(PressedInput pressedInput)
-        {
-            var actionState = pressedInput.actionState;
-            var bindingIndex = pressedInput.bindingIndex;
-            if (bindingIndex >= actionState.totalBindingCount)
-                return false;
-
-            // Reading any control of a composite part evaluates the whole composite, which can outlive the triggering control
-            var bindingState = actionState.bindingStates[bindingIndex];
-            if (bindingState.isPartOfComposite)
-                return bindingState.controlCount > 0 && actionState.ReadValueAsButton(bindingIndex, bindingState.controlStartIndex);
-
-            if (!pressedInput.control.device.added)
-                return false;
-
-            var controlIndex = actionState.FindControlIndexOnBinding(bindingIndex, pressedInput.control);
-            return controlIndex != InputActionState.kInvalidIndex &&
-                actionState.ReadValueAsButton(bindingIndex, controlIndex);
-        }
-
-        void ForgetReleasedInputs()
+        // A missed release ends a press with a cancel, so the press can't turn into a click
+        void CancelPressedInputs(InputAction action = null, InputDevice device = null)
         {
             foreach (var pressed in m_PressedInputs)
             {
-                if (!IsStillPressed(pressed.Value))
+                if ((action == null || pressed.Value.action == action) && (device == null || pressed.Key.Item3?.device == device))
                     m_ReleasedInputs.Add(pressed.Key);
             }
 
             foreach (var key in m_ReleasedInputs)
             {
                 if (m_PressedInputs.Remove(key, out var pressedInput))
-                    DispatchButtonReleased(pressedInput);
+                    DispatchButtonCanceled(pressedInput);
             }
             m_ReleasedInputs.Clear();
         }
 
-        void DispatchButtonReleased(in PressedInput pressedInput)
+        // The Input System cancels an action it resets: disabled, device reset or disabled, bindings re-resolved
+        void OnClickCanceled(InputAction.CallbackContext ctx) => CancelPressedInputs(ctx.action);
+
+        // Pass-through actions only cancel for the control that triggered them last
+        void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (change == InputDeviceChange.Removed)
+                CancelPressedInputs(device: device);
+        }
+
+        void DispatchButtonCanceled(in PressedInput pressedInput)
         {
             m_ResetSeenEventsOnUpdate = true;
 
-            ref var state = ref GetPointerStateForSource(pressedInput.eventSource);
-
-            // The pointer can move without Point callbacks, such as while the UI map is disabled
-            if (pressedInput.control.device is Pointer pointer && pointer.added)
-            {
-                var positionControl = pressedInput.control.parent is TouchControl touch ? touch.position : pointer.position;
-                var displayIndex = pointer.displayIndex.ReadValue();
-                state.OnMove(m_CurrentTime, ScreenBottomLeftToPanelPosition(positionControl.ReadValue(), displayIndex), displayIndex);
-            }
-
+            ref var state = ref GetPointerStateForSource(pressedInput.eventSource, pressedInput.pointerIndex);
             var wasPressed = state.ButtonsState.Get(pressedInput.button);
             state.OnButtonChange(m_CurrentTime, pressedInput.button, wasPressed, false);
-            DispatchFromCallback(CreateButtonEvent(ref state, false, pressedInput.eventSource, pressedInput.button, pressedInput.pointerIndex));
+            DispatchFromCallback(CreateButtonEvent(ref state, PointerEvent.Type.Canceled, pressedInput.eventSource, pressedInput.button, pressedInput.pointerIndex));
         }
 
-        Event CreateButtonEvent(ref PointerState state, bool isPressed, EventSource eventSource, PointerEvent.Button button, int pointerIndex)
+        Event CreateButtonEvent(ref PointerState state, PointerEvent.Type type, EventSource eventSource, PointerEvent.Button button, int pointerIndex)
         {
             return Event.From(new PointerEvent
             {
-                type = isPressed ? PointerEvent.Type.ButtonPressed : PointerEvent.Type.ButtonReleased,
+                type = type,
                 pointerIndex = pointerIndex,
                 position = state.LastPosition,
                 deltaPosition = Vector2.zero,
@@ -676,11 +665,10 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
 
         void OnClickPerformed(InputAction.CallbackContext ctx, EventSource eventSource, PointerEvent.Button button)
         {
-            ref var state = ref GetPointerStateForSource(eventSource);
-
             var asTouchscreenDevice = ctx.control.device is Touchscreen ? (Touchscreen)ctx.control.device : null;
             var asTouchControl = ctx.control is TouchControl ? (TouchControl)ctx.control : null;
             var pointerIndex = FindTouchFingerIndex(asTouchscreenDevice, ctx);
+            ref var state = ref GetPointerStateForSource(eventSource, pointerIndex);
 
             // Pass-through actions also report state changes that keep the value, such as a touch phase change
             var isPressed = ctx.ReadValueAsButton();
@@ -689,8 +677,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             {
                 var pressedInput = new PressedInput
                 {
-                    actionState = ctx.m_State,
-                    bindingIndex = ctx.bindingIndex,
+                    action = ctx.action,
                     control = ctx.control,
                     eventSource = eventSource,
                     button = button,
@@ -700,7 +687,12 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                     return;
             }
             else if (!m_PressedInputs.Remove(key))
+            {
+                // A touch or pen that never pressed has ended once its control is back at rest
+                if (!ctx.control.IsActuated())
+                    m_ResetSeenEventsOnUpdate = true;
                 return;
+            }
 
             m_ResetSeenEventsOnUpdate = true;
             if (asTouchControl != null || asTouchscreenDevice != null)
@@ -709,7 +701,8 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             var wasPressed = state.ButtonsState.Get(button);
             state.OnButtonChange(m_CurrentTime, button, wasPressed, isPressed);
 
-            DispatchFromCallback(CreateButtonEvent(ref state, isPressed, eventSource, button, pointerIndex));
+            var type = isPressed ? PointerEvent.Type.ButtonPressed : PointerEvent.Type.ButtonReleased;
+            DispatchFromCallback(CreateButtonEvent(ref state, type, eventSource, button, pointerIndex));
         }
 
         void OnLeftClickPerformed(InputAction.CallbackContext ctx) => OnClickPerformed(ctx, GetEventSource(ctx), PointerEvent.Button.MouseLeft);
@@ -724,7 +717,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 return;
 
             var eventSource = GetEventSource(ctx);
-            ref var state = ref GetPointerStateForSource(eventSource);
+            ref var state = ref GetPointerStateForSource(eventSource, 0);
 
             var position = Vector2.zero;
             var targetDisplay = 0;
@@ -787,11 +780,14 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
         }
 
-        InputAction FindActionAndRegisterCallback(string actionNameOrId, Action<InputAction.CallbackContext> callback = null)
+        InputAction FindActionAndRegisterCallback(string actionNameOrId, Action<InputAction.CallbackContext> callback = null,
+            Action<InputAction.CallbackContext> canceledCallback = null)
         {
             var action = m_InputActionAsset.FindAction(actionNameOrId);
             if (action != null && callback != null)
                 action.performed += callback;
+            if (action != null && canceledCallback != null)
+                action.canceled += canceledCallback;
             return action;
         }
 
@@ -804,9 +800,9 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             m_MoveAction = FindActionAndRegisterCallback(Actions.MoveAction); // No callback for this action
             m_SubmitAction = FindActionAndRegisterCallback(Actions.SubmitAction, OnSubmitPerformed);
             m_CancelAction = FindActionAndRegisterCallback(Actions.CancelAction, OnCancelPerformed);
-            m_LeftClickAction = FindActionAndRegisterCallback(Actions.LeftClickAction, OnLeftClickPerformed);
-            m_MiddleClickAction = FindActionAndRegisterCallback(Actions.MiddleClickAction, OnMiddleClickPerformed);
-            m_RightClickAction = FindActionAndRegisterCallback(Actions.RightClickAction, OnRightClickPerformed);
+            m_LeftClickAction = FindActionAndRegisterCallback(Actions.LeftClickAction, OnLeftClickPerformed, OnClickCanceled);
+            m_MiddleClickAction = FindActionAndRegisterCallback(Actions.MiddleClickAction, OnMiddleClickPerformed, OnClickCanceled);
+            m_RightClickAction = FindActionAndRegisterCallback(Actions.RightClickAction, OnRightClickPerformed, OnClickCanceled);
             m_ScrollWheelAction = FindActionAndRegisterCallback(Actions.ScrollWheelAction, OnScrollWheelPerformed);
 
             // Only touch the UI map so we don't change the enabled state of unrelated maps.
@@ -823,22 +819,28 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
         }
 
-        void UnregisterAction(ref InputAction action, Action<InputAction.CallbackContext> callback = null)
+        void UnregisterAction(ref InputAction action, Action<InputAction.CallbackContext> callback = null,
+            Action<InputAction.CallbackContext> canceledCallback = null)
         {
             if (action != null && callback != null)
                 action.performed -= callback;
+            if (action != null && canceledCallback != null)
+                action.canceled -= canceledCallback;
             action = null;
         }
 
         void UnregisterActions()
         {
+            // Releases of these actions are no longer observed
+            CancelPressedInputs();
+
             UnregisterAction(ref m_PointAction, OnPointerPerformed);
             UnregisterAction(ref m_MoveAction); // No callback for this action
             UnregisterAction(ref m_SubmitAction, OnSubmitPerformed);
             UnregisterAction(ref m_CancelAction, OnCancelPerformed);
-            UnregisterAction(ref m_LeftClickAction, OnLeftClickPerformed);
-            UnregisterAction(ref m_MiddleClickAction, OnMiddleClickPerformed);
-            UnregisterAction(ref m_RightClickAction, OnRightClickPerformed);
+            UnregisterAction(ref m_LeftClickAction, OnLeftClickPerformed, OnClickCanceled);
+            UnregisterAction(ref m_MiddleClickAction, OnMiddleClickPerformed, OnClickCanceled);
+            UnregisterAction(ref m_RightClickAction, OnRightClickPerformed, OnClickCanceled);
             UnregisterAction(ref m_ScrollWheelAction, OnScrollWheelPerformed);
 
             if (m_ShouldDisableUIActionMapOnUnregister && m_UIActionMap != null)

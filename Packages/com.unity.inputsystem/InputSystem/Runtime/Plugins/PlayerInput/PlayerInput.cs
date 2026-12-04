@@ -111,6 +111,14 @@ namespace UnityEngine.InputSystem
     /// which also is surfaced as a message, as <see cref="deviceRegainedEvent"/>, or <see cref="onDeviceRegained"/>
     /// (depending on <see cref="notificationBehavior"/>).
     ///
+    /// A platform can report a gamepad and its motion sensors, such as a gyroscope, as several devices of one
+    /// controller. When the gamepad is paired with the player, or is lost and not yet regained, the gamepad's own
+    /// notification covers the whole controller, so the player gets no message or event when one of its sensors is
+    /// lost or regained. If a sensor disconnects on its own, read <see cref="hasMissingRequiredDevices"/> to check
+    /// whether a required device is missing. <see cref="InputUser.onChange"/> still reports each device.
+    /// PlayerInput reports any other device as usual, such as a phone's gyroscope or a gyroscope that has no
+    /// gamepad with it.
+    ///
     /// When there is only a single active PlayerInput in the game, joining is not enabled (see
     /// <see cref="PlayerInputManager.joiningEnabled"/>), and if <see cref="neverAutoSwitchControlSchemes"/> is not
     /// set to <c>true</c>, device pairings for the player also update automatically based on device usage.
@@ -226,6 +234,9 @@ namespace UnityEngine.InputSystem
         /// </summary>
         /// <remarks>
         /// The default value is <see cref="onDeviceLost"/>.
+        ///
+        /// PlayerInput doesn't send this message for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own message covers the whole controller.
         /// </remarks>
         public const string DeviceLostMessage = "OnDeviceLost";
 
@@ -235,6 +246,9 @@ namespace UnityEngine.InputSystem
         /// </summary>
         /// <remarks>
         /// The default value is <see cref="onDeviceRegained"/>.
+        ///
+        /// PlayerInput doesn't send this message for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own message covers the whole controller.
         /// </remarks>
         public const string DeviceRegainedMessage = "OnDeviceRegained";
 
@@ -543,6 +557,9 @@ namespace UnityEngine.InputSystem
         /// <remarks>
         /// This event is only used if <see cref="notificationBehavior"/> is set to
         /// <see cref="UnityEngine.InputSystem.PlayerNotifications.InvokeUnityEvents"/>.
+        ///
+        /// PlayerInput doesn't trigger this event for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own event covers the whole controller.
         /// </remarks>
         public DeviceLostEvent deviceLostEvent
         {
@@ -560,6 +577,9 @@ namespace UnityEngine.InputSystem
         /// <remarks>
         /// This event is only used if <see cref="notificationBehavior"/> is set to
         /// <see cref="UnityEngine.InputSystem.PlayerNotifications.InvokeUnityEvents"/>.
+        ///
+        /// PlayerInput doesn't trigger this event for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own event covers the whole controller.
         /// </remarks>
         public DeviceRegainedEvent deviceRegainedEvent
         {
@@ -657,6 +677,10 @@ namespace UnityEngine.InputSystem
         /// of this property is ignored.
         ///
         /// The argument is the player that lost its device (i.e. the player on which the callback is installed).
+        ///
+        /// PlayerInput doesn't call this callback for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own call covers the whole controller. To find out whether a required sensor
+        /// is missing, use <see cref="hasMissingRequiredDevices"/>.
         /// </remarks>
         /// <example>
         /// <code>
@@ -706,6 +730,9 @@ namespace UnityEngine.InputSystem
         /// of this property is ignored.
         ///
         /// The argument is the player that regained a device (i.e. the player on which the callback is installed).
+        ///
+        /// PlayerInput doesn't call this callback for the motion sensors of the player's gamepad, including while the
+        /// gamepad is lost. The gamepad's own call covers the whole controller.
         /// </remarks>
         /// <example>
         /// <code>
@@ -1015,7 +1042,9 @@ namespace UnityEngine.InputSystem
         /// <exception cref="ArgumentNullException"><paramref name="devices"/> is <c>null</c>.</exception>
         /// <exception cref="InvalidOperationException"><see cref="actions"/> has not been assigned.</exception>
         /// <remarks>
-        /// The player's currently paired devices (see <see cref="devices"/>) will get unpaired.
+        /// The method unpairs the player's currently paired devices (see <see cref="devices"/>), except devices that
+        /// belong to the same controller as a device in <paramref name="devices"/>. For example, if you pass a
+        /// gamepad, its motion sensors stay paired.
         /// </remarks>
         /// <example>
         /// <code>
@@ -1055,7 +1084,9 @@ namespace UnityEngine.InputSystem
         /// <remarks>
         /// This method can be used to explicitly force a combination of control scheme and a specific set of
         /// devices.
-        /// The player's currently paired devices (see <see cref="devices"/>) will get unpaired.
+        /// The method unpairs the player's currently paired devices (see <see cref="devices"/>), except devices that
+        /// belong to the same controller as a device in <paramref name="devices"/>. For example, if you pass a
+        /// gamepad, its motion sensors stay paired.
         /// </remarks>
         /// <example>
         /// <code>
@@ -2067,6 +2098,10 @@ namespace UnityEngine.InputSystem
             {
                 case InputUserChange.DeviceLost:
                 case InputUserChange.DeviceRegained:
+                    // The gamepad's own notification stands for the whole controller.
+                    if (IsSensorOfGamepadHeldBy(user, device))
+                        break;
+
                     for (var i = 0; i < s_GlobalState.allActivePlayersCount; ++i)
                     {
                         var player = s_GlobalState.allActivePlayers[i];
@@ -2089,6 +2124,33 @@ namespace UnityEngine.InputSystem
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// Whether a device is a sensor of a gamepad that a user holds.
+        /// </summary>
+        /// <param name="user">User to look in. A gamepad counts when it is paired or lost.</param>
+        /// <param name="device">Device to test.</param>
+        /// <returns>True if <paramref name="device"/> is not a <see cref="Gamepad"/> and shares its composite id with
+        /// a <see cref="Gamepad"/> of <paramref name="user"/>.</returns>
+        private static bool IsSensorOfGamepadHeldBy(InputUser user, InputDevice device)
+        {
+            if (device is Gamepad || !device.HasCompositeId())
+                return false;
+
+            return HasGamepadOfComposite(user.pairedDevices, device.compositeId) ||
+                HasGamepadOfComposite(user.lostDevices, device.compositeId);
+        }
+
+        private static bool HasGamepadOfComposite(ReadOnlyArray<InputDevice> devices, int compositeId)
+        {
+            foreach (var device in devices)
+            {
+                if (device is Gamepad && device.HasCompositeId(compositeId))
+                    return true;
+            }
+
+            return false;
         }
 
         private static bool OnPreFilterUnpairedDeviceUsed(InputDevice device, InputEventPtr eventPtr)
@@ -2141,14 +2203,27 @@ namespace UnityEngine.InputSystem
                         if (userValid)
                             player.user.UnpairDevices();
 
-                        // Then pair devices that we've picked according to the control scheme.
+                        // Then pair devices that we've picked according to the control scheme. Pairing a device
+                        // with a composite id pairs the rest of its controller, which can make another picked
+                        // device unnecessary. So we pair the pressed device first, and stop once the scheme is
+                        // satisfied. Devices without a composite id are paired in the order they were picked.
                         var newDevices = matchResult.devices;
                         Debug.Assert(newDevices.Count > 0, "Expecting to see at least one device here");
+                        var firstDevice = device.HasCompositeId() ? device : newDevices[0];
+                        player.m_InputUser = InputUser.PerformPairingWithDevice(firstDevice, user: player.m_InputUser);
+                        if (!userValid && player.actions != null)
+                            player.m_InputUser.AssociateActionsWithUser(player.actions);
+
                         for (var i = 0; i < newDevices.Count; ++i)
                         {
+                            // Skip a device that a listener removed while we were pairing: the list gives null for it.
+                            if (newDevices[i] == null || player.m_InputUser.pairedDevices.ContainsReference(newDevices[i]))
+                                continue;
+
+                            if (InputUser.DevicesSatisfyAll(player.m_InputUser.pairedDevices, controlScheme))
+                                break;
+
                             player.m_InputUser = InputUser.PerformPairingWithDevice(newDevices[i], user: player.m_InputUser);
-                            if (!userValid && player.actions != null)
-                                player.m_InputUser.AssociateActionsWithUser(player.actions);
                         }
 
                         // And finally switch to the new control scheme.
@@ -2176,6 +2251,27 @@ namespace UnityEngine.InputSystem
             }
         }
 
+        /// <summary>
+        /// Whether a list holds an interface of the same composite as a given device.
+        /// </summary>
+        /// <param name="devices">Devices to look in.</param>
+        /// <param name="device">Device whose composite to look for.</param>
+        /// <returns>True if <paramref name="device"/> has a composite id and one of <paramref name="devices"/> is
+        /// an interface of that composite.</returns>
+        private static bool HasInterfaceOfSameComposite(InputDevice[] devices, InputDevice device)
+        {
+            if (!device.HasCompositeId())
+                return false;
+
+            foreach (var other in devices)
+            {
+                if (other != null && other.HasCompositeId(device.compositeId))
+                    return true;
+            }
+
+            return false;
+        }
+
         private void SwitchControlSchemeInternal(ref InputControlScheme controlScheme, params InputDevice[] devices)
         {
             Debug.Assert(devices != null);
@@ -2185,11 +2281,17 @@ namespace UnityEngine.InputSystem
             // - Explicitly pairing with given devices regardless if making sense with respect to control scheme
             using (InputActionRebindingExtensions.DeferBindingResolution())
             {
-                // Unpair device previously paired but not part of given devices to pair with
+                // Unpair device previously paired but not part of given devices to pair with, nor an interface
+                // of the same composite as one of them. Unpairing one interface unpairs the others, hence the
+                // count can drop by more than one per iteration.
                 for (var i = user.pairedDevices.Count - 1; i >= 0; --i)
                 {
-                    if (!devices.ContainsReference(user.pairedDevices[i]))
-                        user.UnpairDevice(user.pairedDevices[i]);
+                    if (i >= user.pairedDevices.Count)
+                        continue;
+
+                    var pairedDevice = user.pairedDevices[i];
+                    if (!devices.ContainsReference(pairedDevice) && !HasInterfaceOfSameComposite(devices, pairedDevice))
+                        user.UnpairDevice(pairedDevice);
                 }
 
                 // Pair devices not previously paired but that are part of given devices to pair with

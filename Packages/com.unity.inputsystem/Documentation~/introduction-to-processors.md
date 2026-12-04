@@ -40,7 +40,7 @@ To use an axis control to mimic a ship's rudder, inverting the input produces th
 
 You can achieve this by using an Invert Processor on the Action or the binding. In this scenario, the Processor is applied to the binding. Note that inversion is enabled for the X axis but not for the Y axis. Inverting the Y axis would cause the ship to move backward when the joystick is pulled upward. The following image shows the setup in the Action Asset Editor.
 
-![This picture shows the setup of a Invert Vector 2 Processor in the Input Action Asset Editor](./Images/Processors-Invert-Editor.png)
+![This picture shows the setup of a Invert Vector 2 Processor in the Input Actions Editor](./Images/Processors-Invert-Editor.png)
 
 Finally, attach the following script to a GameObject with a PlayerInput component that references the corresponding Action Asset:
 
@@ -64,7 +64,7 @@ In the images shown above, the player moves forward at a constant speed, regardl
 
 To apply the Processor, add it to the binding, as shown in the image below.
 
-![An example of a Normalize Vector 2 Processor setup in the Input Action Asset Editor](./Images/Processors-NormalizeAsset.png)
+![An example of a Normalize Vector 2 Processor setup in the Input Actions Editor](./Images/Processors-NormalizeAsset.png)
 
 > [!NOTE]
 > This scenario uses the [Starter Assets](https://assetstore.unity.com/packages/essentials/starter-assets-thirdperson-updates-in-new-charactercontroller-pa-196526?srsltid=AfmBOoqLWdW2pU5Wt2reGYdWVodc1e0ko3cBKtfMQuPSgVqmL7yVA3dB), and the included PlayerScript is utilized to move the player.
@@ -79,13 +79,13 @@ This allows you to assign weight to input values, which can, for example, make a
 To make the look-around movement smoother and improve ease of use, it may be helpful to reduce the vertical rotation and scale the input values for horizontal rotation. For in-game landscapes that are primarily horizontally aligned, this is a useful feature to prevent the camera from rotating vertically too quickly or in unintended ways.
 To apply this effect to all bindings, you can add the Processor to the Action itself (Look in this scenario). The following image shows the setup using the Starter Assets example:
 
-![An example of a Scale Vector 2 Processor setup in the Input Action Asset Editor](./Images/Processors-Scale-Look.png)
+![An example of a Scale Vector 2 Processor setup in the Input Actions Editor](./Images/Processors-Scale-Look.png)
 
 There are two bindings attached to the Action. The input value ranges of the two bindings are very different. To mitigate this difference, it helps to use a Scale Processor on each of the bindings. See how the Scale Processor normalizes the input data values for a joystick and a pointer (For example, a mouse) in the images below.
 
-![An example of a Scale Vector 2 Processor setup in the Input Action Asset Editor](./Images/Processors-Scale-Look-Pointer.png)
+![An example of a Scale Vector 2 Processor setup in the Input Actions Editor](./Images/Processors-Scale-Look-Pointer.png)
 
-![An example of a Scale Vector 2 Processor setup in the Input Action Asset Editor](./Images/Processors-Scale-Look-Stick.png)
+![An example of a Scale Vector 2 Processor setup in the Input Actions Editor](./Images/Processors-Scale-Look-Stick.png)
 
 > [!NOTE]
 > This scenario uses the [Starter Assets](https://assetstore.unity.com/packages/essentials/starter-assets-thirdperson-updates-in-new-charactercontroller-pa-196526?srsltid=AfmBOoqLWdW2pU5Wt2reGYdWVodc1e0ko3cBKtfMQuPSgVqmL7yVA3dB), and the included PlayerScript is utilized to rotate the camera.
@@ -104,7 +104,7 @@ The specified minimum value can filter out small movements or noise from the con
 
 You may want to use the Deadzone Processor to improve accessibility for physically challenging input gestures, such as very small movements on an input device. The sensitivity can be configurable through a game menu, for example. To filter out input events from tiny movements on a joystick (For example, for trembling hands), here’s how you can modify the right stick binding of a gamepad to ignore input events for small input values:
 
-![An example of a Stick Deadzone Processor setup in the Input Action Asset Editor](./Images/Processors-Deadzone-Editor.png)
+![An example of a Stick Deadzone Processor setup in the Input Actions Editor](./Images/Processors-Deadzone-Editor.png)
 
 The default minimum value is overridden to allow a higher threshold for minimum input values. For the maximum value, the default is used to standardize the values across all gamepads (since not all gamepads may ever send the maximum value).
 
@@ -121,7 +121,7 @@ In a case where the player is not supposed to fall below a certain base speed, b
 
 In the following image, you can see how a Clamp Processor can be used to restrict input values within a defined minimum and maximum range.
 
-![An example of a Clamp Processor setup in the Input Action Asset Editor](./Images/Processors-Clamp-Editor.png)
+![An example of a Clamp Processor setup in the Input Actions Editor](./Images/Processors-Clamp-Editor.png)
 
 > [!NOTE]
 > The bindings can contain input values with very different ranges. In that case, a Scale Processor on the bindings can help preprocess the values before clamping them (Processors on Actions are applied after Processors on bindings).

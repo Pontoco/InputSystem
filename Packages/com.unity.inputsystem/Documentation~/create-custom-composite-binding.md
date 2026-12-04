@@ -89,7 +89,7 @@ The Composite should now appear in the editor UI when you add a binding, and you
 To define a custom parameter editor for the Composite, you can derive from [`InputParameterEditor<TObject>`](xref:UnityEngine.InputSystem.Editor.InputParameterEditor`1). 
 
 - To draw the UI in the **Input Actions Editor** window, implement `OnDrawVisualElements`.
-- To draw the UI where the Editor uses IMGUI, such as `InputAction` fields in the **Inspector** window, implement `OnGUI`. Return early unless [`InputSettings.useIMGUIEditorForAssets`](xref:UnityEngine.InputSystem.InputSettings.useIMGUIEditorForAssets) is `true`. Otherwise, the **Input Actions Editor** window displays your controls twice.
+- To draw the UI where the Unity Editor uses IMGUI, such as `InputAction` fields in the **Inspector** window, implement `OnGUI`. Return early unless [`InputSettings.useIMGUIEditorForAssets`](xref:UnityEngine.InputSystem.InputSettings.useIMGUIEditorForAssets) is `true`. Otherwise, the **Input Actions Editor** window displays your controls twice.
 
 For more information, refer to [Customize the Editor UI](write-custom-processors.md#customize-the-editor-ui).
 
