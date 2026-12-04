@@ -53,3 +53,5 @@ Tools/CI/.claude/**
 
 !Tools/CI/InputSystem.Cookbook.csproj
 !Tools/CI/InputSystem-recipes.sln
+*.gen.csproj
+*.gen.props
