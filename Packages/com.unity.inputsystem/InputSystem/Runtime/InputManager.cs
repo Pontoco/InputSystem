@@ -3683,8 +3683,10 @@ namespace UnityEngine.InputSystem
             // This avoids the problem of dropping individual events (which can cause button stuck states)
             // by instead explicitly resetting action state at the right time.
             var possibleFocusEvent = m_InputEventStream.Peek();
+            // (PON): We do not cancel running actions before a change of focus while all input goes to the Game view, as in a player.
             if (possibleFocusEvent != null && possibleFocusEvent->type == focusEventType &&
-                !gameShouldGetInputRegardlessOfFocus)
+                !gameShouldGetInputRegardlessOfFocus &&
+                m_Settings.editorInputBehaviorInPlayMode != InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView)
             {
                 // Cancel all in-progress actions for all devices to prevent actions getting stuck
                 // in Started phase when focus changes cause events to be routed differently.

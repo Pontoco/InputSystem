@@ -237,12 +237,16 @@ namespace UnityEngine.InputSystem.LowLevel
             }
         }
 
-        public double currentTime => NativeInputSystem.currentTime;
+        // (PON): During a recording, the time is constant for one render frame, so that a playback reads the same values.
+        internal InputFrameRecorder m_Recorder;
+
+        public double currentTime => m_Recorder?.Frame.CurrentTime ?? NativeInputSystem.currentTime;
 
         ////REVIEW: this applies the offset, currentTime doesn't
         public double currentTimeForFixedUpdate => Time.fixedUnscaledTime + currentTimeOffsetToRealtimeSinceStartup;
 
-        public double currentTimeOffsetToRealtimeSinceStartup => NativeInputSystem.currentTimeOffsetToRealtimeSinceStartup;
+        public double currentTimeOffsetToRealtimeSinceStartup =>
+            m_Recorder?.Frame.CurrentTimeOffsetToRealtimeSinceStartup ?? NativeInputSystem.currentTimeOffsetToRealtimeSinceStartup;
         public float unscaledGameTime => Time.unscaledTime;
 
         public bool runInBackground

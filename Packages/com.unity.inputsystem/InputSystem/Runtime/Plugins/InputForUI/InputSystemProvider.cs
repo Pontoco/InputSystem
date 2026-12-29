@@ -12,6 +12,9 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
     using Event = UnityEngine.InputForUI.Event;
     using EventModifiers = UnityEngine.InputForUI.EventModifiers;
     using EventProvider = UnityEngine.InputForUI.EventProvider;
+    using InputRuntime = UnityEngine.InputSystem.LowLevel.InputRuntime;
+    using UIInputReplay = UnityEngine.InputSystem.LowLevel.UIInputReplay;
+    using PlaybackInputRuntime = UnityEngine.InputSystem.LowLevel.PlaybackInputRuntime;
 
     internal class InputSystemProvider : IEventProviderImpl
     {
@@ -80,7 +83,8 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         [RuntimeInitializeOnLoadMethod(loadType: RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Bootstrap() {} // Empty function. Exists only to invoke the static class constructor in Runtime Players
 
-        DiscreteTime m_CurrentTime => (DiscreteTime)Time.timeAsRational;
+        // (PON): We read the clock of the input runtime, so that UI events have the recorded time stamps in a playback.
+        DiscreteTime m_CurrentTime => new DiscreteTime(InputRuntime.s_Instance.currentTime);
 
         const uint k_DefaultPlayerId = 0u;
 
@@ -109,6 +113,10 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             RegisterFixedActions();
 
             InputSystem.onActionsChange += OnActionsChange;
+            // (PON): We reset the state of the UI input at the start of a recording and at the start and the end of
+            // a playback, because the clock and the devices change there.
+            UIInputReplay.ResetUIInputState = ResetInputState;
+            UIInputReplay.ApplyFocusLoss = () => ApplyFocusChange(false);
             InputSystem.onDeviceChange += OnDeviceChange;
         }
 
@@ -127,6 +135,8 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
 
             InputSystem.onActionsChange -= OnActionsChange;
+            UIInputReplay.ResetUIInputState = null;
+            UIInputReplay.ApplyFocusLoss = null;
             InputSystem.onDeviceChange -= OnDeviceChange;
         }
 
@@ -147,6 +157,8 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 return;
 #endif
 
+            // (PON): We record the keys and modifiers of the GUI event queue. A playback replaces them.
+            UIInputReplay.RecordOrReplaceGuiEvents();
             m_InputEventPartialProvider.Update();
 
             // Sort events added by input actions callbacks, based on type.
@@ -155,7 +167,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             // Touch -> Pen -> Mouse.
             m_Events.Sort((a, b) => SortEvents(a, b));
 
-            var currentTime = (DiscreteTime)Time.timeAsRational;
+            var currentTime = m_CurrentTime;
 
             DirectionNavigation(currentTime);
 
@@ -215,7 +227,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             }
             else
             {
-                if (m_RepeatHelper.ShouldSendMoveEvent(new DiscreteTime(Time.unscaledTimeAsDouble), direction, axesButtonWerePressed))
+                if (m_RepeatHelper.ShouldSendMoveEvent(currentTime, direction, axesButtonWerePressed))
                 {
                     EventProvider.Dispatch(Event.From(new NavigationEvent
                     {
@@ -291,6 +303,26 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
         }
 
         public void OnFocusChanged(bool focus)
+        {
+            // (PON): We ignore the real focus during a playback. The recorded loss of focus calls ApplyFocusChange.
+            if (InputRuntime.s_Instance is PlaybackInputRuntime)
+                return;
+
+            ApplyFocusChange(focus);
+        }
+
+        void ResetInputState()
+        {
+            ApplyFocusChange(false);
+            m_RepeatHelper = new NavigationEventRepeatHelper();
+            m_PressedInputs.Clear();
+            m_PenState = default;
+            m_MouseState = default;
+            if (Mouse.current != null)
+                m_MouseState.OnMove(m_CurrentTime, ScreenBottomLeftToPanelPosition(Mouse.current.position.ReadValue(), 0), 0);
+        }
+
+        void ApplyFocusChange(bool focus)
         {
             m_InputEventPartialProvider.OnFocusChanged(focus);
 

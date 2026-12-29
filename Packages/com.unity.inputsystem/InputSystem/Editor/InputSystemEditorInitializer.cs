@@ -456,10 +456,8 @@ namespace UnityEngine.InputSystem.Editor
 
         private static void OnEditorPlayModeStateChanged(PlayModeStateChange change)
         {
-            if (InputRuntime.s_Instance is NativeInputRuntime nativeRuntime)
-            {
-                nativeRuntime.DispatchPlayModeChange((InputPlayModeChange)change);
-            }
+            // (PON): We report the change also while a playback has replaced the input runtime.
+            NativeInputRuntime.instance.DispatchPlayModeChange((InputPlayModeChange)change);
         }
 
         private static void OnEditorProjectChanged()
