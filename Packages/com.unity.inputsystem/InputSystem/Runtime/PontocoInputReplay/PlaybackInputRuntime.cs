@@ -40,6 +40,7 @@ namespace UnityEngine.InputSystem.LowLevel
                     $"A playback must run every recorded input update of a frame. The frame has [{Frame.InputUpdates.Count}] input updates, and [{playedInputUpdateCount}] ran.");
             }
 
+            Vector2Int previousRecordedScreenSize = Frame.ScreenSizeInPixels;
             Frame.ReadFrom(reader);
             playedInputUpdateCount = 0;
             currentTime = Frame.CurrentTime;
@@ -54,7 +55,8 @@ namespace UnityEngine.InputSystem.LowLevel
             }
 
             Vector2Int screenSize = UIInputReplay.ReadScreenSizeInPixels();
-            if (Frame.ScreenSizeInPixels != screenSize && (Frame.ScreenSizeInPixels, screenSize) != reportedScreenSizes)
+            if (Frame.ScreenSizeInPixels == previousRecordedScreenSize && Frame.ScreenSizeInPixels != screenSize
+                && (Frame.ScreenSizeInPixels, screenSize) != reportedScreenSizes)
             {
                 reportedScreenSizes = (Frame.ScreenSizeInPixels, screenSize);
                 Debug.LogWarning(
