@@ -117,6 +117,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             // a playback, because the clock and the devices change there.
             UIInputReplay.ResetUIInputState = ResetInputState;
             UIInputReplay.ApplyFocusLoss = () => ApplyFocusChange(false);
+            UIInputReplay.UpdateInputForUI = EventProvider.NotifyUpdate;
             InputSystem.onDeviceChange += OnDeviceChange;
         }
 
@@ -137,6 +138,7 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
             InputSystem.onActionsChange -= OnActionsChange;
             UIInputReplay.ResetUIInputState = null;
             UIInputReplay.ApplyFocusLoss = null;
+            UIInputReplay.UpdateInputForUI = null;
             InputSystem.onDeviceChange -= OnDeviceChange;
         }
 
@@ -157,9 +159,11 @@ namespace UnityEngine.InputSystem.Plugins.InputForUI
                 return;
 #endif
 
-            // (PON): We record the keys and modifiers of the GUI event queue. A playback replaces them.
-            UIInputReplay.RecordOrReplaceGuiEvents();
+            // (PON): Each input update gets the GUI events that were collected since the last one, and a recording
+            // keeps their keys and modifiers. A playback gets the recorded ones.
+            UIInputReplay.QueueGuiEventsOfInputUpdate();
             m_InputEventPartialProvider.Update();
+            UIInputReplay.ClearGuiEventQueue();
 
             // Sort events added by input actions callbacks, based on type.
             // This is necessary to ensure that events are dispatched in the correct order.

@@ -39,7 +39,7 @@ namespace UnityEngine.InputSystem
 
         internal static void ThrowIfLastPollUpdateCountIsSet([CallerMemberName] string memberName = null)
         {
-            if (s_LastPollUpdateCount is uint lastPollUpdateCount)
+            if (s_LastPollUpdateCount is uint lastPollUpdateCount && !s_Manager.IsInputUpdateRunning)
             {
                 throw new InvalidOperationException(
                     $"Members that cover one input update or one frame may not be polled while a last poll update count is set. Member [{memberName}] was polled with last poll update count [{lastPollUpdateCount}].");

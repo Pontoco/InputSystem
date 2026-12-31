@@ -21,6 +21,8 @@ namespace UnityEngine.InputSystem
             public InputDevice[] DisconnectedDevices;
         }
 
+        internal bool IsInputUpdateRunning => m_CurrentUpdate != default;
+
         internal DeviceSnapshot[] CreateDeviceSnapshots()
         {
             return devices.ToArray().Select(device => new DeviceSnapshot

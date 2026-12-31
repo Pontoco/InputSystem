@@ -8,9 +8,34 @@ namespace UnityEngine.InputSystem.LowLevel
     {
         public static Action ResetUIInputState;
         public static Action ApplyFocusLoss;
+        public static Action UpdateInputForUI;
 
-        public static void RecordOrReplaceGuiEvents()
+        private static readonly List<Event> guiEventsCollectedSinceLastInputUpdate = new();
+
+        public static void CollectGuiEventsOfRenderFrame()
         {
+            if (InputRuntime.s_Instance is PlaybackInputRuntime)
+            {
+                guiEventsCollectedSinceLastInputUpdate.Clear();
+                return;
+            }
+
+            for (int i = 0; i < Event.GetEventCount(); i++)
+            {
+                Event guiEvent = new();
+                GetEventAtIndex(null, i, guiEvent);
+                guiEventsCollectedSinceLastInputUpdate.Add(guiEvent);
+            }
+        }
+
+        public static void DiscardCollectedGuiEvents()
+        {
+            guiEventsCollectedSinceLastInputUpdate.Clear();
+        }
+
+        public static void QueueGuiEventsOfInputUpdate()
+        {
+            ClearEvents(null);
             if (InputRuntime.s_Instance is PlaybackInputRuntime playback)
             {
                 if (playback.Frame.ApplicationLostFocusAfterInputUpdate)
@@ -18,31 +43,39 @@ namespace UnityEngine.InputSystem.LowLevel
                     ApplyFocusLoss?.Invoke();
                 }
 
-                ClearEvents(null);
                 foreach (Event guiEvent in playback.Frame.GuiEvents)
                 {
                     QueueEvent(null, guiEvent);
                 }
+
+                return;
             }
-            else if (NativeInputRuntime.instance.m_Recorder is { } recorder)
+
+            foreach (Event guiEvent in guiEventsCollectedSinceLastInputUpdate)
             {
-                CopyKeyAndModifierEvents(recorder.Frame.GuiEvents, ref recorder.LastGuiModifiers);
+                QueueEvent(null, guiEvent);
+            }
+
+            if (NativeInputRuntime.instance.m_Recorder is { } recorder)
+            {
+                foreach (Event guiEvent in guiEventsCollectedSinceLastInputUpdate)
+                {
+                    if (guiEvent.rawType is EventType.KeyDown or EventType.KeyUp || guiEvent.modifiers != recorder.LastGuiModifiers)
+                    {
+                        recorder.LastGuiModifiers = guiEvent.modifiers;
+                        recorder.Frame.GuiEvents.Add(guiEvent);
+                    }
+                }
+
                 recorder.GuiEventsRecorded = true;
             }
+
+            guiEventsCollectedSinceLastInputUpdate.Clear();
         }
 
-        private static void CopyKeyAndModifierEvents(List<Event> destination, ref EventModifiers lastModifiers)
+        public static void ClearGuiEventQueue()
         {
-            for (int i = 0; i < Event.GetEventCount(); i++)
-            {
-                Event guiEvent = new();
-                GetEventAtIndex(null, i, guiEvent);
-                if (guiEvent.rawType is EventType.KeyDown or EventType.KeyUp || guiEvent.modifiers != lastModifiers)
-                {
-                    lastModifiers = guiEvent.modifiers;
-                    destination.Add(guiEvent);
-                }
-            }
+            ClearEvents(null);
         }
 
         public static Vector2Int ReadScreenSizeInPixels()
