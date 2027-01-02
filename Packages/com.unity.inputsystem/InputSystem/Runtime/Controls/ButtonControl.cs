@@ -286,16 +286,16 @@ namespace UnityEngine.InputSystem.Controls
         ///
         ///
         /// </remarks>
-        public bool wasPressedThisFrame
+        public unsafe bool wasPressedThisFrame
         {
             get
             {
-                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+                InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
                 // Take the old path if this is the first time calling.
                 if (!needsToCheckFramePress)
                 {
                     var currentlyPressed = IsValueConsideredPressed(value);
-                    var pressedLastFrame = IsValueConsideredPressed(ReadValueFromPreviousFrame());
+                    var pressedLastFrame = IsValueConsideredPressed(ReadValueFromState(previousFrameStatePtr)); // (PON)
                     var wasPressed = BeginTestingForFramePresses(currentlyPressed, pressedLastFrame);
 
                     return device.wasUpdatedThisFrame && wasPressed;
@@ -305,7 +305,7 @@ namespace UnityEngine.InputSystem.Controls
                 if (InputUpdate.s_LatestUpdateType.IsEditorUpdate())
                     return InputUpdate.s_UpdateStepCount == m_UpdateCountLastPressedEditor;
 #endif
-                return InputUpdate.s_UpdateStepCount == m_UpdateCountLastPressed;
+                return InputSystem.IsAfterLastPoll(m_UpdateCountLastPressed); // (PON)
             }
         }
 
@@ -332,16 +332,16 @@ namespace UnityEngine.InputSystem.Controls
         /// }
         /// </code>
         /// </example>
-        public bool wasReleasedThisFrame
+        public unsafe bool wasReleasedThisFrame
         {
             get
             {
-                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+                InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
                 // Take the old path if this is the first time calling.
                 if (!needsToCheckFramePress)
                 {
                     var currentlyPressed = IsValueConsideredPressed(value);
-                    var pressedLastFrame = IsValueConsideredPressed(ReadValueFromPreviousFrame());
+                    var pressedLastFrame = IsValueConsideredPressed(ReadValueFromState(previousFrameStatePtr)); // (PON)
                     BeginTestingForFramePresses(currentlyPressed, pressedLastFrame);
 
                     return device.wasUpdatedThisFrame && !currentlyPressed && pressedLastFrame;
@@ -351,7 +351,7 @@ namespace UnityEngine.InputSystem.Controls
                 if (InputUpdate.s_LatestUpdateType.IsEditorUpdate())
                     return InputUpdate.s_UpdateStepCount == m_UpdateCountLastReleasedEditor;
 #endif
-                return InputUpdate.s_UpdateStepCount == m_UpdateCountLastReleased;
+                return InputSystem.IsAfterLastPoll(m_UpdateCountLastReleased); // (PON)
             }
         }
 

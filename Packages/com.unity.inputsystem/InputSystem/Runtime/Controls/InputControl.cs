@@ -1337,6 +1337,7 @@ namespace UnityEngine.InputSystem
                 if (InputUpdate.s_LatestUpdateType.IsEditorUpdate())
                     return ref ReadStateInEditor();
 #endif
+                InputSystem.ThrowIfDeltaIsPolledWithLastPollUpdateCount(this); // (PON)
 
                 if (
                     // if feature is disabled we re-evaluate every call

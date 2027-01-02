@@ -1306,6 +1306,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="WasPerformedThisFrame"/>
         public unsafe bool WasPressedThisFrame()
         {
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
@@ -1349,14 +1350,14 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasPressedThisDynamicUpdate()
         {
-            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                return actionStatePtr->framePressed == ExpectedFrame();
+                return InputSystem.IsAfterLastPoll(actionStatePtr->pressedInUpdate); // (PON)
             }
 
             return false;
@@ -1401,6 +1402,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="WasCompletedThisFrame"/>
         public unsafe bool WasReleasedThisFrame()
         {
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
@@ -1446,14 +1448,14 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasReleasedThisDynamicUpdate()
         {
-            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
             if (state != null)
             {
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                return actionStatePtr->frameReleased == ExpectedFrame();
+                return InputSystem.IsAfterLastPoll(actionStatePtr->releasedInUpdate); // (PON)
             }
 
             return false;
@@ -1508,6 +1510,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="phase"/>
         public unsafe bool WasPerformedThisFrame()
         {
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
@@ -1548,7 +1551,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasPerformedThisDynamicUpdate()
         {
-            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
@@ -1556,7 +1559,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                return actionStatePtr->framePerformed == ExpectedFrame();
+                return InputSystem.IsAfterLastPoll(actionStatePtr->lastPerformedInUpdate); // (PON)
             }
 
             return false;
@@ -1632,6 +1635,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="phase"/>
         public unsafe bool WasCompletedThisFrame()
         {
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
@@ -1674,7 +1678,7 @@ namespace UnityEngine.InputSystem
         /// <seealso cref="InputSettings.updateMode"/>
         public unsafe bool WasCompletedThisDynamicUpdate()
         {
-            InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
+            InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
             var state = GetOrCreateActionMap().m_State;
 
             if (state != null)
@@ -1682,7 +1686,7 @@ namespace UnityEngine.InputSystem
                 var actionStatePtr = &state.actionStates[m_ActionIndexInState];
                 if (actionStatePtr->isSuppressed)
                     return false;
-                return actionStatePtr->frameCompleted == ExpectedFrame();
+                return InputSystem.IsAfterLastPoll(actionStatePtr->lastCompletedInUpdate); // (PON)
             }
 
             return false;

@@ -369,8 +369,8 @@ namespace UnityEngine.InputSystem
         {
             get
             {
-                InputSystem.ThrowIfLastPollUpdateCountIsSet(); // (PON)
-                return m_CurrentUpdateStepCount == InputUpdate.s_UpdateStepCount;
+                InputSystem.ThrowIfPolledInFixedUpdate(); // (PON)
+                return InputSystem.IsAfterLastPoll(m_CurrentUpdateStepCount); // (PON)
             }
         }
 
